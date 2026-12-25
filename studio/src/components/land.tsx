@@ -48,7 +48,7 @@ export function Plot({ v, land, pad = 45, wide = 1, tint = "now", scale = true, 
   );
 }
 
-const TONE = { ok: [CircleCheck, "text-ok", "بدون مشکل"], look: [TriangleAlert, "text-warn", "نیاز به بررسی"], stop: [CircleAlert, "text-destructive", "هشدار"] } as const;
+export const TONE = { ok: [CircleCheck, "text-ok", "بدون مشکل"], look: [TriangleAlert, "text-warn", "نیاز به بررسی"], stop: [CircleAlert, "text-destructive", "هشدار"] } as const;
 
 export const Checks = ({ a, brief = false }: { a: Analysis; brief?: boolean }) => (
   <ul className={brief ? "grid gap-1.5" : "divide-y"}>

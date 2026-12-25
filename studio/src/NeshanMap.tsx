@@ -110,8 +110,8 @@ export default function NeshanMap(p: MapProps & { onFail: () => void }) {
   useEffect(() => {
     if (!map) return;
     const put = (id: string, shapes: Shape[]) => void map.getSource<GeoJSONSource>(id)?.setData(set(shapes));
-    const q = p.v.parcels.find((x) => x.code === p.selected);
-    put("mine", [...(q ? [feature(f.poly(q.g))] : []), ...(p.area ? [feature(f.poly([p.area]))] : [])]);
+    const chosen = p.v.parcels.filter((x) => p.selected.includes(x.code));
+    put("mine", [...chosen.map((q) => feature(f.poly(q.g))), ...(p.area ? [feature(f.poly([p.area]))] : [])]);
     const corners = f.line(p.points);
     put("sketch", [...(corners.length > 1 ? [feature({ type: "LineString", coordinates: corners })] : []), ...corners.map((c) => feature({ type: "Point", coordinates: c }))]);
   }, [map, f, p.v, p.selected, p.area, p.points]);

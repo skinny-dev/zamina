@@ -8,7 +8,7 @@ import { family } from "@/components/land";
 export type Theme = "now" | "plan" | "value";
 export type Layers = { limit: boolean; roads: boolean; power: boolean };
 export type MapProps = {
-  v: Village; theme: Theme; layers: Layers; selected: string; area: Ring | null; focus: { x: number; y: number; zoom?: number; n: number } | null;
+  v: Village; theme: Theme; layers: Layers; selected: string[]; area: Ring | null; focus: { x: number; y: number; zoom?: number; n: number } | null;
   drawing: boolean; points: Ring; onPoint: (x: number, y: number) => void; onSelect: (code: string) => void;
 };
 const pt = (x: number, y: number): L.LatLngTuple => [y, x];
@@ -83,8 +83,8 @@ export function LandMap(p: MapProps) {
   useEffect(() => {
     const g = L.layerGroup().addTo(map.current!);
     const style = { color: css("brand"), weight: 3, fillColor: css("brand"), fillOpacity: 0.3, interactive: false };
-    const q = p.v.parcels.find((x) => x.code === p.selected);
-    if (q) L.polygon(poly(q.g), style).addTo(g);
+    const chosen = p.v.parcels.filter((x) => p.selected.includes(x.code));
+    chosen.forEach((q) => L.polygon(poly(q.g), style).addTo(g));
     if (p.area) L.polygon(ring(p.area), style).addTo(g);
     if (p.points.length) {
       L.polyline(ring(p.points), { ...style, fill: false, dashArray: "6 6" }).addTo(g);

@@ -53,7 +53,7 @@ export const setDraft = (d: Partial<Draft>) => set({ draft: { ...state.draft, ..
 export const act = (id: string, a: Action) => set({ cases: state.cases.map((c) => (c.id === id ? step(c, a) : c)) });
 export const nextId = () => String(Math.max(1000, ...state.cases.map((c) => +c.id)) + 1);
 export const toggleCompare = (code: string) =>
-  set({ compare: state.compare.includes(code) ? state.compare.filter((c) => c !== code) : [...state.compare, code].slice(-3) });
+  set({ compare: state.compare.includes(code) ? state.compare.filter((c) => c !== code) : [...state.compare, code] });
 
 const owner = (s: State) => (s.draft.verified ? s.draft.phone : "");
 export const accountOf = (s: State): Account => ({ ...emptyAccount, ...s.accounts[owner(s)] });
