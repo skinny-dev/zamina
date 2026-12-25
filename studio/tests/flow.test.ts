@@ -1,4 +1,5 @@
 import { expect, test } from "vitest";
+import { missing, openRows, samplePro, type Pro } from "../src/pro";
 import { paidAt, reportOf, screened, SERVICES, step, type Action, type Case } from "../src/flow";
 import { crosses, gridPoints, lineDistance, ringArea, toLonLat, toUtm } from "../src/geo";
 
@@ -67,4 +68,10 @@ test("a drawn land whose sides cross is noticed", () => {
   expect(crosses([0, 0, 10, 10, 10, 0, 0, 10])).toBe(true);
   expect(crosses([0, 0, 10, 0, 5, 10])).toBe(false);
   expect(crosses([0, 0, 10, 0, 10, 10, 5, 3, 0, 10])).toBe(false);
+});
+test("unanswered lines of the pro report are listed, and the needed ones block sending", () => {
+  const p = { ...samplePro, rows: samplePro.rows } as Pro;
+  expect(openRows(p).map(([id]) => id)).toContain("debt");
+  expect(missing(p)).toEqual([]);
+  expect(missing({ ...p, verdict: "", legal: " " })).toEqual(["نتیجه‌ی کلی", "کارشناس حقوقی"]);
 });

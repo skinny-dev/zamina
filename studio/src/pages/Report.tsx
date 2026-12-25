@@ -2,7 +2,9 @@ import { useMemo, useState, type FormEvent } from "react";
 import { BadgeCheck, CircleX, TriangleAlert } from "lucide-react";
 import { en, fa, landTitle, resolveLand, type Village } from "@/land";
 import { serviceOf } from "@/flow";
+import { VERDICT } from "@/pro";
 import { myCases, useStore } from "@/store";
+import { ProReport } from "@/pages/Pro";
 import { Checks, date, Facts, Page, PlanBars, Plot, Rows, useAnalysis } from "@/components/land";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -18,6 +20,7 @@ export function Report({ v, id }: { v: Village; id: string }) {
   const a = useAnalysis(v, land);
   if (!c || !land || !a) return <Page title="این گزارش پیدا نشد"><Button asChild className="w-fit"><a href="#cases">همه‌ی پرونده‌ها</a></Button></Page>;
   const final = c.status === "done";
+  if (final && c.pro) return <ProReport v={v} c={c} land={land} />;
   const flags = a.checks.filter((x) => x.tone !== "ok");
   const part = (title: string, body: React.ReactNode, note?: string) => <Card><CardHeader><CardTitle>{title}</CardTitle>{note && <CardDescription>{note}</CardDescription>}</CardHeader><CardContent>{body}</CardContent></Card>;
   return (
@@ -51,7 +54,7 @@ export function Verify({ v }: { v: Village }) {
       <form className="flex gap-2" onSubmit={submit}><Input id="track" aria-label="کد رهگیری" dir="ltr" value={text} placeholder="ZM-1405-1001" onChange={(e) => setText(e.target.value)} /><Button type="submit">استعلام</Button></form>
       <div role="status">
         {asked && (c && land
-          ? <Card><CardHeader><CardTitle className="flex items-center gap-2"><BadgeCheck className="size-5 text-ok" />گزارش معتبر است</CardTitle></CardHeader><CardContent className="grid gap-5"><Rows rows={[["خدمت", serviceOf(c.service).name], ["زمین", landTitle(land)], ["تاریخ صدور", date(c.log.at(-1)!.at)], ...(c.sample ? [["نوع", "نمونه"] as [string, string]] : [])]} /><Button asChild variant="outline"><a href={`#report-${c.id}`}>دیدن گزارش</a></Button></CardContent></Card>
+          ? <Card><CardHeader><CardTitle className="flex items-center gap-2"><BadgeCheck className="size-5 text-ok" />گزارش معتبر است</CardTitle></CardHeader><CardContent className="grid gap-5"><Rows rows={[["خدمت", serviceOf(c.service).name], ["زمین", landTitle(land)], ["تاریخ صدور", date(c.log.at(-1)!.at)], ...(c.pro?.verdict ? [["نتیجه‌ی کلی", VERDICT[c.pro.verdict]] as [string, string]] : []), ...(c.sample ? [["نوع", "نمونه"] as [string, string]] : [])]} /><Button asChild variant="outline"><a href={`#report-${c.id}`}>دیدن گزارش</a></Button></CardContent></Card>
           : <Alert variant="destructive"><CircleX /><AlertTitle>گزارشی با این کد نیست</AlertTitle><AlertDescription>کد را دوباره از روی گزارش بنویسید.</AlertDescription></Alert>)}
       </div>
     </Page>

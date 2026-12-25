@@ -2,6 +2,7 @@ import { useMemo } from "react";
 import { FileCheck2, Info, Map as MapIcon, MapPin, PenTool, Upload } from "lucide-react";
 import { fa, landTitle, num, resolveLand, type Hit, type Village } from "@/land";
 import { screened, SERVICES, serviceOf, type Case } from "@/flow";
+import { CLIENTS } from "@/pro";
 import { emptyDraft, get, nextId, set, setDraft, useStore } from "@/store";
 import { NewDot, Page, Plot, Rows, SearchBox } from "@/components/land";
 import { Login } from "@/components/login";
@@ -13,6 +14,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Field, FieldContent, FieldDescription, FieldLabel, FieldLegend, FieldSet, FieldTitle } from "@/components/ui/field";
 import { Item, ItemActions, ItemContent, ItemDescription, ItemGroup, ItemMedia, ItemTitle } from "@/components/ui/item";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { Textarea } from "@/components/ui/textarea";
 
 const STAGES = ["ورود", "خدمت", "زمین", "مدارک", "بازبینی"];
@@ -22,6 +24,7 @@ export function Order({ v }: { v: Village }) {
   const stage = d.verified ? Math.max(1, d.stage) : 0;
   const land = useMemo(() => (d.land ? resolveLand(v, d.land) : null), [v, d.land]);
   const service = serviceOf(d.service);
+  const isProService = service.id === "buy"; // the pro report says who asked for it
   const missing = service.must.filter((m) => !d.docs[m]);
   const parts = service.parts?.filter((x) => d.parts.includes(x));
   const docsBy = (have: string) => num([...service.must, ...service.may].filter((k) => d.docs[k]?.have === have).length);
@@ -32,7 +35,7 @@ export function Order({ v }: { v: Village }) {
     const id = nextId();
     const at = Date.now();
     const c: Case = {
-      id, service: d.service, land: d.land!, phone: d.phone, note: d.note, parts, status: screened(d.service, enough),
+      id, service: d.service, land: d.land!, phone: d.phone, note: d.note, parts, role: isProService ? d.role : undefined, status: screened(d.service, enough),
       docs: Object.fromEntries([...service.must, ...service.may].filter((k) => d.docs[k]).map((k) => [k, d.docs[k]])),
       log: [{ at, text: "درخواست ثبت شد" }, { at, text: enough ? "غربالگری خودکار: داده کافی است" : "غربالگری خودکار: داده ناکافی" }],
     };
@@ -91,6 +94,7 @@ export function Order({ v }: { v: Village }) {
                 <CardHeader><CardTitle>مدارک {service.name}</CardTitle><CardDescription>هر مدرکی را ندارید، تهیه‌اش را به زمینا بسپارید.</CardDescription></CardHeader>
                 <CardContent className="grid gap-6">
                   <Alert><Info /><AlertTitle>فایل‌ها جایی فرستاده نمی‌شوند</AlertTitle><AlertDescription>در این نسخه فقط نام فایل ثبت می‌شود.</AlertDescription></Alert>
+                  {isProService && <Field><FieldTitle>نقش شما در معامله<NewDot id="pro" /></FieldTitle><ToggleGroup type="single" variant="outline" value={d.role} onValueChange={(role) => role && setDraft({ role })} aria-label="نقش شما در معامله">{CLIENTS.map((x) => <ToggleGroupItem key={x} value={x} className="px-4">{x}</ToggleGroupItem>)}</ToggleGroup></Field>}
                   <Docs title="الزامی" names={service.must} />
                   <Docs title="اختیاری" names={service.may} />
                   <Field><FieldLabel htmlFor="note">توضیح برای کارشناس</FieldLabel><Textarea id="note" rows={3} value={d.note} onChange={(e) => setDraft({ note: e.target.value })} /></Field>

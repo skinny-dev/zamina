@@ -1,4 +1,5 @@
 import type { LandRef } from "./land";
+import type { Pro } from "./pro";
 
 /** The shared order flow from Zamina's workflow documents. */
 export type Status =
@@ -9,6 +10,7 @@ export type Event = { at: number; text: string; sms?: boolean };
 export type Case = {
   id: string; service: string; land: LandRef; phone: string; docs: Record<string, DocState>; note: string; status: Status; log: Event[];
   price?: number; parts?: string[]; expert?: string; ask?: string; opinion?: string; returned?: string; track?: string; payFailed?: boolean; sample?: boolean;
+  /** Buyer or owner, as the customer said. */ role?: string; /** What the expert wrote in the pro report. */ pro?: Partial<Pro>;
 };
 
 export type Service = { id: string; group: string; name: string; sla: string; must: string[]; may: string[]; offices: string[]; free?: boolean; parts?: string[] };

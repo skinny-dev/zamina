@@ -3,9 +3,10 @@ import { ArrowLeft, Bookmark, CreditCard, FileCheck2, Files, FileText, FolderOpe
 import { toast } from "sonner";
 import { analyse, fa, landTitle, num, resolveLand, type LandRef, type Village } from "@/land";
 import { paidAt, reportOf, serviceOf, STATUS, type Case } from "@/flow";
+import { VERDICT } from "@/pro";
 import { accountOf, logout, messagesOf, myCases, sameLand, setAccount, setDraft, toggleSaved, unread, useStore } from "@/store";
 import { cn } from "@/lib/utils";
-import { Count, date, Page, Plot, Rows, toman } from "@/components/land";
+import { Count, date, NewDot, Page, Plot, Rows, toman } from "@/components/land";
 import { Login } from "@/components/login";
 import { nameOf, StatusBadge, Thumb } from "@/pages/Cases";
 import { Badge } from "@/components/ui/badge";
@@ -38,7 +39,7 @@ export function Shell({ at, children }: { at: string; children: React.ReactNode 
         <nav ref={row} aria-label="بخش‌های حساب" className="-mx-4 flex gap-1 overflow-x-auto px-4 [scrollbar-width:none] md:-mx-6 md:px-6 lg:mx-0 lg:grid lg:px-0">
           {SECTIONS.map(([id, href, label, Icon]) => (
             <Button key={href} asChild size="sm" variant="ghost" className={cn("shrink-0 text-muted-foreground lg:h-9 lg:justify-start", at === id && "bg-accent text-foreground")}>
-              <a href={`#${href}`} aria-current={at === id ? "page" : undefined}><Icon />{label}{id === "messages" && <Count n={news} />}</a>
+              <a href={`#${href}`} aria-current={at === id ? "page" : undefined}><Icon />{label}{id === "messages" && <Count n={news} />}{id === "reports" && <NewDot id="pro" />}</a>
             </Button>
           ))}
           <Button size="sm" variant="ghost" className="hidden text-muted-foreground lg:mt-2 lg:flex lg:h-9 lg:justify-start" onClick={leave}><LogOut />خروج</Button>
@@ -140,7 +141,7 @@ function Reports({ v }: { v: Village }) {
     <Page title="گزارش‌ها" text="گزارش نهایی کد رهگیری دارد و هر کسی می‌تواند اصالتش را استعلام کند.">
       {cases.length ? <List>{cases.map((c) => {
         const final = reportOf(c) === "final";
-        return <Line key={c.id} v={v} c={c} href={`#report-${c.id}`} title={final ? "گزارش کارشناسی" : "گزارش رایگان"} text={<>{caseText(v, c)}{final && <>، کد <bdi>{c.track}</bdi></>}</>} />;
+        return <Line key={c.id} v={v} c={c} href={`#report-${c.id}`} title={c.pro && final ? "گزارش پرو" : final ? "گزارش کارشناسی" : "گزارش رایگان"} end={final && c.pro?.verdict && <Badge variant="secondary" className="max-sm:hidden">{VERDICT[c.pro.verdict]}</Badge>} text={<>{caseText(v, c)}{final && <>، کد <bdi>{c.track}</bdi></>}</>} />;
       })}</List> : <None icon={FileText} title="هنوز گزارشی ندارید" text="ارزیابی پیش از خرید بلافاصله یک گزارش رایگان می‌دهد."><Button asChild><a href="#order">ثبت زمین</a></Button></None>}
     </Page>
   );

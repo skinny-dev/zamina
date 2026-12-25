@@ -1,14 +1,15 @@
 import { useSyncExternalStore } from "react";
 import { step, type Action, type Case, type DocState } from "./flow";
+import { samplePro, type Pro } from "./pro";
 import type { LandRef } from "./land";
 
-export type Draft = { stage: number; phone: string; verified: boolean; service: string; land: LandRef | null; docs: Record<string, DocState>; note: string; parts: string[] };
+export type Draft = { stage: number; phone: string; verified: boolean; service: string; land: LandRef | null; docs: Record<string, DocState>; note: string; parts: string[]; role: string };
 /** What belongs to one phone number. Lands saved before login sit under "" and move to the number on login. */
 export type Account = { name: string; email: string; city: string; sms: boolean; saved: LandRef[]; seen: number };
 type State = { cases: Case[]; draft: Draft; compare: string[]; accounts: Record<string, Account> };
 
 const KEY = "zamina-studio-1";
-export const emptyDraft: Draft = { stage: 0, phone: "", verified: false, service: "buy", land: null, docs: {}, note: "", parts: [] };
+export const emptyDraft: Draft = { stage: 0, phone: "", verified: false, service: "buy", land: null, docs: {}, note: "", parts: [], role: "خریدار" };
 const emptyAccount: Account = { name: "", email: "", city: "", sms: true, saved: [], seen: 0 };
 
 const day = 86400000;
@@ -19,8 +20,8 @@ function samples(): Case[] {
   const base = { phone: "09120000000", docs: {}, note: "", sample: true };
   return [
     { ...base, id: "1003", service: "buy", land: { code: "000116" }, status: "quoted", price: 4_500_000, log: log("درخواست ثبت و غربالگری شد", "گزارش کارشناسی درخواست شد", "قیمت اعلام شد") },
-    { ...base, id: "1002", service: "setback", land: { code: "000120" }, status: "work", price: 6_000_000, docs: { "سند مالکیت یا مدرک جایگزین": { have: "yes", file: "sanad.pdf" }, "عکس از ملک و محدوده": { have: "yes", file: "zamin.jpg" }, "مشخصات ثبتی: پلاک، بخش و ناحیه": { have: "zamina" } }, expert: "کارشناس نمونه", log: log("درخواست ثبت و غربالگری شد", "قیمت اعلام شد", "پرداخت موفق؛ پرونده و فاکتور صادر شد", "مدارک کافی است؛ کارشناسی شروع شد") },
-    { ...base, id: "1001", service: "buy", land: { code: "000100" }, status: "done", price: 4_500_000, expert: "کارشناس نمونه", track: "ZM-1405-1001", opinion: "نظر نمونه: پیش از معامله، کاربری و حریم‌های این زمین به‌صورت رسمی استعلام شود.", log: log("درخواست ثبت و غربالگری شد", "پرداخت موفق؛ پرونده و فاکتور صادر شد", "کارشناس ارشد تأیید کرد", "گزارش نهایی تحویل شد") },
+    { ...base, id: "1002", service: "buy", role: "خریدار", land: { code: "000120" }, status: "work", price: 4_500_000, docs: { "سند مالکیت یا مدرک جایگزین": { have: "yes", file: "sanad.pdf" }, "عکس از ملک و محدوده": { have: "yes", file: "zamin.jpg" }, "مشخصات ثبتی: پلاک، بخش و ناحیه": { have: "zamina" } }, expert: "کارشناس نمونه", log: log("درخواست ثبت و غربالگری شد", "قیمت اعلام شد", "پرداخت موفق؛ پرونده و فاکتور صادر شد", "مدارک کافی است؛ کارشناسی شروع شد") },
+    { ...base, id: "1001", service: "buy", land: { code: "000100" }, status: "done", price: 4_500_000, expert: "کارشناس نمونه", role: "خریدار", track: "ZM-1405-1001", opinion: samplePro.summary, pro: samplePro, log: log("درخواست ثبت و غربالگری شد", "پرداخت موفق؛ پرونده و فاکتور صادر شد", "کارشناس ارشد تأیید کرد", "گزارش نهایی تحویل شد") },
   ];
 }
 
@@ -32,7 +33,7 @@ function load(): State {
       // A sample nobody has moved forward is replaced, so it picks up what newer versions add to it.
       const cases = s.cases.map((c: Case) => {
         const f = c.sample && fresh.find((x) => x.id === c.id && x.log.length === c.log.length);
-        return f ? { ...f, log: f.log.map((e, i) => ({ ...e, at: c.log[i].at })) } : c;
+        return f ? { ...f, pro: c.pro ?? f.pro, log: f.log.map((e, i) => ({ ...e, at: c.log[i].at })) } : c;
       });
       return { cases, draft: { ...emptyDraft, ...s.draft }, compare: s.compare ?? [], accounts: s.accounts ?? {} };
     }
@@ -51,6 +52,7 @@ export const get = () => state;
 export const useStore = () => useSyncExternalStore((f) => (listeners.add(f), () => listeners.delete(f)), get);
 export const setDraft = (d: Partial<Draft>) => set({ draft: { ...state.draft, ...d } });
 export const act = (id: string, a: Action) => set({ cases: state.cases.map((c) => (c.id === id ? step(c, a) : c)) });
+export const setPro = (id: string, p: Partial<Pro>) => set({ cases: state.cases.map((c) => (c.id === id ? { ...c, pro: { ...c.pro, ...p } } : c)) });
 export const nextId = () => String(Math.max(1000, ...state.cases.map((c) => +c.id)) + 1);
 export const toggleCompare = (code: string) =>
   set({ compare: state.compare.includes(code) ? state.compare.filter((c) => c !== code) : [...state.compare, code] });
