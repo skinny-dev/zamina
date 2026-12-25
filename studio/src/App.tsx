@@ -1,14 +1,19 @@
 import { useEffect, useState } from "react";
-import type { Village } from "./land";
-import { NewDot } from "./ui";
-import { Home } from "./pages/Home";
-import { MapPage } from "./pages/MapPage";
-import { Order } from "./pages/Order";
-import { Cases, CasePage } from "./pages/Cases";
-import { Report, Verify } from "./pages/Report";
-import { Desk } from "./pages/Desk";
+import { BadgeCheck, FolderOpen, House, LayoutDashboard, Map as MapIcon, Plus } from "lucide-react";
+import { Direction } from "radix-ui";
+import type { Village } from "@/land";
+import { cn } from "@/lib/utils";
+import { NewDot, Page } from "@/components/land";
+import { Button } from "@/components/ui/button";
+import { Toaster } from "@/components/ui/sonner";
+import { Home } from "@/pages/Home";
+import { MapPage } from "@/pages/MapPage";
+import { Order } from "@/pages/Order";
+import { Cases, CasePage } from "@/pages/Cases";
+import { Report, Verify } from "@/pages/Report";
+import { Desk } from "@/pages/Desk";
 
-const NAV = [["home", "خانه"], ["map", "نقشه"], ["cases", "پرونده‌ها"], ["verify", "استعلام گزارش"], ["desk", "میز زمینا"]] as const;
+const NAV = [["home", "خانه", House], ["map", "نقشه", MapIcon], ["cases", "پرونده‌ها", FolderOpen], ["verify", "استعلام", BadgeCheck], ["desk", "میز کار", LayoutDashboard]] as const;
 const read = () => location.hash.slice(1) || "home";
 
 export function App() {
@@ -25,32 +30,46 @@ export function App() {
   const [page, ...rest] = route.split("-");
   const arg = rest.join("-");
   const tab = page === "p" ? "map" : page === "case" || page === "report" ? "cases" : page;
-  const links = NAV.map(([id, label]) => (
-    <a key={id} href={`#${id}`} aria-current={tab === id ? "page" : undefined}><span>{label}<NewDot id={id} /></span></a>
-  ));
 
   return (
-    <div className={`app at-${page}`}>
-      <header className="top">
-        <a href="#home" className="brand" aria-label="زمینا، خانه"><i role="img" aria-hidden /></a>
-        <nav aria-label="بخش‌ها">{links}</nav>
-        <a className="btn small" href="#order">ثبت زمین</a>
-      </header>
-      <main>
-        {error && <p className="page">فایل داده‌ی زمین‌ها باز نشد. اگر روی کامپیوتر خودتان اجرا می‌کنید، یک بار <bdi>npm run sample</bdi> را بزنید.</p>}
-        {!village && !error && <p className="page">نقشه‌ی زمین‌ها در حال باز شدن است…</p>}
-        {village && (
-          page === "map" || page === "p" ? <MapPage v={village} code={page === "p" ? arg : ""} />
-          : page === "order" ? <Order v={village} />
-          : page === "cases" ? <Cases v={village} />
-          : page === "case" ? <CasePage v={village} id={arg} />
-          : page === "report" ? <Report v={village} id={arg} />
-          : page === "verify" ? <Verify v={village} />
-          : page === "desk" ? <Desk v={village} />
-          : <Home v={village} />
-        )}
-      </main>
-      <nav className="tabs" aria-label="بخش‌ها">{links}</nav>
-    </div>
+    <Direction.Provider dir="rtl">
+      <div className="flex min-h-svh flex-col pb-[calc(3.75rem+env(safe-area-inset-bottom))] md:pb-0">
+        <header className="sticky top-0 z-40 h-14 border-b bg-background">
+          <div className="flex h-full items-center gap-6 px-4 md:px-6">
+            <a href="#home" aria-label="زمینا، خانه" className="shrink-0">
+              <img src="./logo-light.svg" alt="" className="h-7 dark:hidden" /><img src="./logo-dark.svg" alt="" className="hidden h-7 dark:block" />
+            </a>
+            <nav className="hidden gap-1 md:flex" aria-label="بخش‌ها">
+              {NAV.map(([id, label]) => (
+                <Button key={id} asChild size="sm" variant="ghost" className={cn("text-muted-foreground", tab === id && "bg-accent text-foreground")}>
+                  <a href={`#${id}`} aria-current={tab === id ? "page" : undefined}>{label}<NewDot id={id} /></a>
+                </Button>
+              ))}
+            </nav>
+            <Button asChild size="sm" className="ms-auto"><a href="#order"><Plus />ثبت زمین</a></Button>
+          </div>
+        </header>
+        <main className="flex flex-1 flex-col">
+          {error ? <Page title="داده‌ی زمین‌ها باز نشد" text={<>اگر روی کامپیوتر خودتان اجرا می‌کنید، یک بار <bdi>npm run sample</bdi> را بزنید.</>}>{null}</Page>
+            : !village ? <Page title="زمینا" text="نقشه‌ی زمین‌ها در حال باز شدن است…">{null}</Page>
+            : page === "map" || page === "p" ? <MapPage v={village} code={page === "p" ? arg : ""} />
+            : page === "order" ? <Order v={village} />
+            : page === "cases" ? <Cases v={village} />
+            : page === "case" ? <CasePage v={village} id={arg} />
+            : page === "report" ? <Report v={village} id={arg} />
+            : page === "verify" ? <Verify v={village} />
+            : page === "desk" ? <Desk v={village} />
+            : <Home v={village} />}
+        </main>
+        <nav className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t bg-background pb-[env(safe-area-inset-bottom)] md:hidden" aria-label="بخش‌ها">
+          {NAV.map(([id, label, Icon]) => (
+            <a key={id} href={`#${id}`} aria-current={tab === id ? "page" : undefined} className={cn("flex h-15 flex-col items-center justify-center gap-1 text-xs text-muted-foreground", tab === id && "font-semibold text-foreground")}>
+              <Icon className="size-5" /><span className="flex items-center gap-1">{label}<NewDot id={id} /></span>
+            </a>
+          ))}
+        </nav>
+      </div>
+      <Toaster position="bottom-left" mobileOffset={{ bottom: 76 }} toastOptions={{ classNames: { toast: "font-sans!" } }} />
+    </Direction.Provider>
   );
 }

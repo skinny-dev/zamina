@@ -1,0 +1,126 @@
+import { useMemo, useState, type FormEvent } from "react";
+import { CircleAlert, CircleCheck, MapPin, Navigation, Search, TriangleAlert } from "lucide-react";
+import { bbox, type Poly } from "@/geo";
+import { analyse, fa, landTitle, num, search, type Analysis, type Hit, type Land, type Village } from "@/land";
+import { cn } from "@/lib/utils";
+import { NEW } from "@/releases";
+import { Button } from "@/components/ui/button";
+import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
+import { Progress } from "@/components/ui/progress";
+
+export const NewDot = ({ id }: { id: string }) => (NEW.has(id) ? <i className="inline-block size-1.5 shrink-0 rounded-full bg-brand" role="img" aria-label="جدید" title="جدید" /> : null);
+export const toman = (n: number) => `${num(n)} تومان`;
+export const date = (t: number) => new Date(t).toLocaleDateString("fa-IR", { month: "long", day: "numeric", year: "numeric" });
+
+const FAMILY: [RegExp, string][] = [[/مسکونی/, "home"], [/باغ|زراعی|کمربند|سبز|حریم/, "green"], [/مسیل/, "water"], [/تجاری|پذیرایی|مختلط/, "shop"]];
+export const family = (use: string) => FAMILY.find(([r]) => r.test(use))?.[1] ?? "public";
+export const FAMILIES: Record<string, string> = { home: "مسکونی", green: "باغ، زراعی و سبز", water: "مسیل", shop: "تجاری", public: "عمومی و سایر" };
+
+const path = (g: Poly) => g.map((r) => { let d = ""; for (let i = 0; i < r.length; i += 2) d += `${i ? "L" : "M"}${r[i]} ${-r[i + 1]}`; return d + "Z"; }).join("");
+
+/** The land drawn to scale among its neighbours. */
+export function Plot({ v, land, pad = 45, wide = 1, tint = "now", scale = true, className }: { v: Village; land: Land; pad?: number; wide?: number; tint?: "plan" | "now"; scale?: boolean; className?: string }) {
+  const { box, half, shapes, lines, edges } = useMemo(() => {
+    const [a, b, c, d] = bbox(land.g[0]);
+    const half = Math.max((c - a) / wide, d - b) / 2 + pad;
+    const [cx, cy] = [(a + c) / 2, (b + d) / 2];
+    const box = [cx - half * wide, cy - half, cx + half * wide, cy + half];
+    const hit = (g: Poly) => { const q = bbox(g[0]); return q[0] < box[2] && q[2] > box[0] && q[1] < box[3] && q[3] > box[1]; };
+    const edges = v.parcels.filter((p) => hit(p.g));
+    return { box, half, edges, shapes: tint === "plan" ? v.plan.filter((p) => hit(p.g)) : edges.map((p) => ({ g: p.g, u: p.lu })), lines: v.power.flat().filter((r) => hit([r])) };
+  }, [v, land, pad, wide, tint]);
+  const bar = half > 150 ? 100 : 20;
+  return (
+    <svg className={cn("plot block w-full rounded-md bg-map", className)} viewBox={`${box[0]} ${-box[3]} ${box[2] - box[0]} ${box[3] - box[1]}`} preserveAspectRatio="xMidYMid slice" role="img" aria-label={`نقشه‌ی ${landTitle(land)} و زمین‌های اطراف`} style={{ aspectRatio: String(wide) }}>
+      {shapes.map((s, i) => <path key={i} d={path(s.g)} className={`u-${family(s.u)}`} />)}
+      {edges.map((p) => <path key={p.code} d={path(p.g)} className="edge" />)}
+      {lines.map((r, i) => <path key={i} d={path([r]).slice(0, -1)} className="power" />)}
+      <path d={path(land.g)} className="mine" />
+      {scale && (
+        <g transform={`translate(${box[0] + half * 0.1} ${-box[1] - half * 0.1})`}>
+          <path className="bar" d={`M0 ${-half * 0.03}V0H${bar}V${-half * 0.03}`} />
+          <text x={bar / 2} y={-half * 0.05} fontSize={half * 0.07}>{fa(bar)} متر</text>
+        </g>
+      )}
+    </svg>
+  );
+}
+
+const TONE = { ok: [CircleCheck, "text-ok", "بدون مشکل"], look: [TriangleAlert, "text-warn", "نیاز به بررسی"], stop: [CircleAlert, "text-destructive", "هشدار"] } as const;
+
+export const Checks = ({ a, brief = false }: { a: Analysis; brief?: boolean }) => (
+  <ul className={brief ? "grid gap-1.5" : "divide-y"}>
+    {a.checks.map((c) => {
+      const [Icon, colour, label] = TONE[c.tone];
+      return (
+        <li key={c.key} className={cn("flex gap-3", !brief && "py-3 first:pt-0 last:pb-0")}>
+          <Icon className={cn("mt-0.5 size-4 shrink-0", colour)} aria-label={label} />
+          <div className="grid gap-0.5"><span className="text-sm font-medium">{c.title}</span>{!brief && <span className="text-sm text-muted-foreground">{c.text}</span>}</div>
+        </li>
+      );
+    })}
+  </ul>
+);
+
+export const PlanBars = ({ a }: { a: Analysis }) => (
+  <div className="grid gap-4">
+    {a.plan.length === 0 && <p className="text-sm text-muted-foreground">برای این زمین پهنه‌ای در طرح هادی ثبت نشده است.</p>}
+    {a.plan.map((p) => (
+      <div key={p.u} className="grid gap-2">
+        <div className="flex justify-between text-sm"><span>{p.u}</span><span className="text-muted-foreground">{num(p.share * 100)}٪</span></div>
+        <Progress value={p.share * 100} aria-label={p.u} />
+      </div>
+    ))}
+  </div>
+);
+
+export const useAnalysis = (v: Village, l: Land | null) => useMemo(() => (l ? analyse(v, l) : null), [v, l]);
+
+export const Rows = ({ rows }: { rows: [string, React.ReactNode][] }) => (
+  <dl className="divide-y text-sm">{rows.map(([k, x]) => <div key={k} className="flex justify-between gap-6 py-2.5 first:pt-0 last:pb-0"><dt className="shrink-0 text-muted-foreground">{k}</dt><dd className="text-end font-medium">{x}</dd></div>)}</dl>
+);
+export const Facts = ({ l }: { l: Land }) => (
+  <Rows rows={[
+    ["مساحت", `${num(l.area)} متر مربع`], ["محیط", `${num(l.per)} متر`], ["وضع موجود", l.lu || "نامشخص"], ["محله", l.nb || "ثبت نشده"], ["دسترسی", l.road || "ثبت نشده"],
+    ...(l.drawn ? [["قطعه‌های زیر محدوده", l.within.length ? num(l.within.length) : "هیچ"] as [string, string]] : []),
+  ]} />
+);
+
+export function SearchBox({ v, onPick, id, hint, className }: { v: Village; onPick: (h: Hit) => void; id: string; hint: string; className?: string }) {
+  const [text, setText] = useState("");
+  const [open, setOpen] = useState(false);
+  const [miss, setMiss] = useState(false);
+  const hits = useMemo(() => search(v, text), [v, text]);
+  const pick = (h: Hit) => { setOpen(false); setText(h.label); onPick(h); };
+  const submit = (e: FormEvent) => { e.preventDefault(); if (hits[0]) pick(hits[0]); else setMiss(true); };
+  return (
+    <form className={cn("relative flex gap-2", className)} role="search" onSubmit={submit} onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setOpen(false); }}>
+      <InputGroup className="flex-1 bg-background">
+        <InputGroupAddon><Search /></InputGroupAddon>
+        <InputGroupInput id={id} aria-label="جستجوی زمین" value={text} placeholder={hint} autoComplete="off" onFocus={() => setOpen(true)} onChange={(e) => { setText(e.target.value); setMiss(false); setOpen(true); }} />
+      </InputGroup>
+      <Button type="submit">جستجو</Button>
+      {(open && hits.length > 0 || miss) && (
+        <div className="absolute inset-x-0 top-full z-20 mt-2 overflow-hidden rounded-md border bg-popover p-1 text-popover-foreground shadow-md">
+          {miss ? <p role="status" className="px-2 py-3 text-sm text-muted-foreground">چیزی پیدا نشد. شماره‌ی قطعه، نام خیابان یا مختصات را امتحان کنید.</p>
+            : hits.map((h) => (
+              <button key={h.kind + h.label} type="button" onClick={() => pick(h)} className="flex min-h-10 w-full items-center gap-2 rounded-sm px-2 text-start text-sm outline-none hover:bg-accent focus-visible:bg-accent">
+                {h.kind === "place" ? <Navigation className="size-4 text-muted-foreground" /> : <MapPin className="size-4 text-muted-foreground" />}
+                <span className="font-medium">{h.label}</span><span className="ms-auto text-xs text-muted-foreground">{h.hint}</span>
+              </button>
+            ))}
+        </div>
+      )}
+    </form>
+  );
+}
+
+export const Page = ({ title, text, action, children, className }: { title: string; text?: React.ReactNode; action?: React.ReactNode; children: React.ReactNode; className?: string }) => (
+  <div className={cn("mx-auto grid w-full max-w-6xl gap-6 px-4 py-8 md:px-6 md:py-10", className)}>
+    <div className="flex flex-wrap items-end justify-between gap-4">
+      <div className="grid gap-1.5"><h1 className="text-2xl font-bold tracking-tight md:text-3xl">{title}</h1>{text && <p className="text-muted-foreground">{text}</p>}</div>
+      {action}
+    </div>
+    {children}
+  </div>
+);
