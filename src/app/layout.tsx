@@ -1,10 +1,7 @@
 import type { Metadata } from "next";
-import localFont from "next/font/local";
 import type { ReactNode } from "react";
 import { siteUrl } from "@/lib/site";
-import "./globals.css";
-
-const vazirmatn = localFont({ src: "./fonts/Vazirmatn.woff2", weight: "100 900", variable: "--font-vazirmatn", display: "swap" });
+import "@/studio/styles.css";
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl()),
@@ -15,8 +12,8 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="fa" dir="rtl" className={vazirmatn.variable}>
-      <body className="font-sans leading-relaxed">{children}</body>
+    <html lang="fa" dir="rtl">
+      <body>{children}</body>
     </html>
   );
 }

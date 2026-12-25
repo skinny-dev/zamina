@@ -1,5 +1,5 @@
 import { desc, eq, ne } from "drizzle-orm";
-import type { Db } from "../db/client";
+import type { Db } from "../db/connect";
 import { users, type User } from "../db/schema";
 import type { Role } from "./roles";
 import { endAllSessions } from "./session";

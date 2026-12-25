@@ -1,9 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { GET as places } from "@/app/api/places/route";
-import { GET as address } from "@/app/api/address/route";
 import { utmToPoint } from "@/lib/geo";
 import { readLandQuery } from "@/lib/land-query";
-import { findProvinces, PROVINCES } from "@/lib/provinces";
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -56,16 +54,6 @@ describe("land query", () => {
   ])("reads %s as %s", (input, kind) => expect(readLandQuery(input).kind).toBe(kind));
 });
 
-describe("provinces", () => {
-  it("has all 31, and finds them by any word or spelling", () => {
-    expect(new Set(PROVINCES.map((p) => p.name)).size).toBe(31);
-    expect(findProvinces("استان گیلان").map((p) => p.name)).toEqual(["گیلان"]);
-    expect(findProvinces("كردستان").map((p) => p.name)).toEqual(["کردستان"]);
-    expect(findProvinces("رضوی").map((p) => p.name)).toEqual(["خراسان رضوی"]);
-    expect(findProvinces("رشت")).toEqual([]);
-  });
-});
-
 describe("neshan routes", () => {
   const ask = (path: string, headers = {}) => new Request(`http://localhost${path}`, { headers });
   const near = "lat=35.7&lng=51.4";
@@ -97,6 +85,5 @@ describe("neshan routes", () => {
   it("refuses other sites and bad input", async () => {
     expect((await places(ask(`/api/places?term=abc&${near}`, { "sec-fetch-site": "cross-site" }))).status).toBe(403);
     expect((await places(ask(`/api/places?term=a&${near}`))).status).toBe(400);
-    expect((await address(ask("/api/address?lat=1&lng=2"))).status).toBe(400);
   });
 });

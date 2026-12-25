@@ -2,6 +2,8 @@ import type { NextConfig } from "next";
 
 const config: NextConfig = {
   poweredByHeader: false,
+  devIndicators: false, // it covers the phone menu
+  serverExternalPackages: ["@electric-sql/pglite"],
   headers() {
     return [
       {

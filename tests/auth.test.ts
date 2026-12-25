@@ -1,8 +1,6 @@
 import { sql } from "drizzle-orm";
-import { drizzle } from "drizzle-orm/postgres-js";
-import postgres from "postgres";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
-import type { Db } from "@/db/client";
+import { connect } from "@/db/connect";
 import * as schema from "@/db/schema";
 import { OTP, purgeCodes, requestCode, verifyCode } from "@/lib/otp";
 import { createSession, endSession, findSessionUser } from "@/lib/session";
@@ -10,8 +8,7 @@ import { SmsError } from "@/lib/sms";
 import { setActive, setStaff } from "@/lib/staff";
 import { TEST_URL } from "./setup-db";
 
-const client = postgres(TEST_URL, { max: 10 });
-const db: Db = drizzle(client, { schema });
+const { db, close } = connect(TEST_URL);
 const secret = "x".repeat(32);
 const phone = "09120000000";
 const start = new Date("2026-01-01T00:00:00Z");
@@ -27,7 +24,7 @@ beforeEach(async () => {
   sent = [];
   await db.execute(sql`truncate users, sessions, otp_codes cascade`);
 });
-afterAll(() => client.end());
+afterAll(close);
 
 describe("codes", () => {
   it("signs in with the right code once and creates a customer", async () => {

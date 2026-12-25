@@ -1,6 +1,6 @@
 import { createHmac, randomInt, randomUUID, timingSafeEqual } from "node:crypto";
 import { and, desc, eq, gt, lt, sql } from "drizzle-orm";
-import type { Db } from "../db/client";
+import type { Db } from "../db/connect";
 import { otpCodes, users, type User } from "../db/schema";
 import { SmsError, type SendCode } from "./sms";
 
@@ -33,9 +33,9 @@ const lockPhone = (phone: string) => sql`select pg_advisory_xact_lock(hashtextex
 
 export async function requestCode(
   { db, secret, now = new Date() }: Context,
-  input: { phone: string; ip: string | null; send: SendCode },
+  input: { phone: string; ip: string | null; send: SendCode; /** Local only: roles are switched often there. */ unlimited?: boolean },
 ): Promise<RequestResult> {
-  const { phone, ip, send } = input;
+  const { phone, ip, send, unlimited } = input;
   const code = String(randomInt(10 ** OTP.digits)).padStart(OTP.digits, "0");
   const id = randomUUID();
   const hourAgo = new Date(now.getTime() - 60 * MINUTE);
@@ -43,16 +43,18 @@ export async function requestCode(
   // The lock makes "check the limits, then add a code" one step for parallel requests.
   const refused = await db.transaction(async (tx): Promise<RequestResult | null> => {
     await tx.execute(lockPhone(phone));
-    const recent = await tx
-      .select({ createdAt: otpCodes.createdAt })
-      .from(otpCodes)
-      .where(and(eq(otpCodes.phone, phone), gt(otpCodes.createdAt, hourAgo)))
-      .orderBy(desc(otpCodes.createdAt));
-    const resendAt = recent[0] && new Date(recent[0].createdAt.getTime() + OTP.cooldown);
-    if (resendAt && resendAt > now) return { ok: false, reason: "cooldown", resendAt };
-    if (recent.length >= OTP.perPhoneHour) return { ok: false, reason: "limit" };
-    if (ip && (await tx.$count(otpCodes, and(eq(otpCodes.ip, ip), gt(otpCodes.createdAt, hourAgo)))) >= OTP.perIpHour)
-      return { ok: false, reason: "limit" };
+    if (!unlimited) {
+      const recent = await tx
+        .select({ createdAt: otpCodes.createdAt })
+        .from(otpCodes)
+        .where(and(eq(otpCodes.phone, phone), gt(otpCodes.createdAt, hourAgo)))
+        .orderBy(desc(otpCodes.createdAt));
+      const resendAt = recent[0] && new Date(recent[0].createdAt.getTime() + OTP.cooldown);
+      if (resendAt && resendAt > now) return { ok: false, reason: "cooldown", resendAt };
+      if (recent.length >= OTP.perPhoneHour) return { ok: false, reason: "limit" };
+      if (ip && (await tx.$count(otpCodes, and(eq(otpCodes.ip, ip), gt(otpCodes.createdAt, hourAgo)))) >= OTP.perIpHour)
+        return { ok: false, reason: "limit" };
+    }
     await tx.insert(otpCodes).values({
       id,
       phone,

@@ -1,8 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { parseEnv } from "@/lib/env";
 import { normalizePhone } from "@/lib/phone";
-import { isNewer } from "@/lib/releases";
-import { canOpen, homeOf, ROLES } from "@/lib/roles";
 import { createSender } from "@/lib/sms";
 
 const base = { DATABASE_URL: "postgres://x", AUTH_SECRET: "x".repeat(32) };
@@ -13,27 +11,6 @@ describe("phone", () => {
     expect(normalizePhone(input)).toBe("09121234567"),
   );
   it.each(["", "0912123456", "091212345678", "02112345678", "0912123456a"])("refuses %s", (input) => expect(normalizePhone(input)).toBeNull());
-});
-
-describe("roles", () => {
-  it("gives every role a home that it can open", () => {
-    for (const role of ROLES) expect(canOpen(role, homeOf(role))).toBe(true);
-  });
-  it("keeps panels closed to others", () => {
-    expect(canOpen("CUSTOMER", "/expert")).toBe(false);
-    expect(canOpen("EXPERT", "/admin")).toBe(false);
-    expect(canOpen("SUPPORT", "/admin/users")).toBe(false);
-  });
-});
-
-describe("new marks", () => {
-  it("marks only what is newer than the latest release", () => {
-    expect(isNewer("0.2.0", "0.1.0")).toBe(true);
-    expect(isNewer("0.10.0", "0.9.0")).toBe(true);
-    expect(isNewer("0.1.0", "0.1.0")).toBe(false);
-    expect(isNewer("0.1.9", "0.2.0")).toBe(false);
-    expect(isNewer("0.1.0", null)).toBe(false);
-  });
 });
 
 describe("sms", () => {
@@ -69,6 +46,10 @@ describe("sms", () => {
   it("does not leak the API key when the network fails", async () => {
     vi.stubGlobal("fetch", async (url: string) => Promise.reject(new Error(url)));
     await expect(createSender(kavenegar)("09121234567", "12345")).rejects.not.toThrow("/key/");
+  });
+  it("needs a real database on a server", () => {
+    expect(parseEnv({ ...base, DATABASE_URL: "" }).DATABASE_URL).toBe(".data/db");
+    expect(() => parseEnv({ ...base, DATABASE_URL: "", NODE_ENV: "production" })).toThrow("postgres://");
   });
   it("needs its settings, and never prints codes in production", async () => {
     expect(() => parseEnv({ ...base, SMS_PROVIDER: "kavenegar" })).toThrow("KAVENEGAR_API_KEY");

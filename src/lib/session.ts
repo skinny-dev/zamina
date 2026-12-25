@@ -1,6 +1,6 @@
 import { createHash, randomBytes } from "node:crypto";
 import { and, eq, gt, lte } from "drizzle-orm";
-import type { Db } from "../db/client";
+import type { Db } from "../db/connect";
 import { sessions, users, type User } from "../db/schema";
 
 const HOUR = 3_600_000;

@@ -1,11 +1,8 @@
-import { drizzle } from "drizzle-orm/postgres-js";
-import postgres from "postgres";
 import { env } from "../lib/env";
-import * as schema from "./schema";
+import { connect, type Db } from "./connect";
 
-const connect = () => drizzle(postgres(env().DATABASE_URL, { max: 10 }), { schema });
-export type Db = ReturnType<typeof connect>;
+export type { Db };
 
 const holder = globalThis as unknown as { zaminaDb?: Db };
 /** One pool per process, kept across hot reloads. */
-export const db = (): Db => (holder.zaminaDb ??= connect());
+export const db = (): Db => (holder.zaminaDb ??= connect(env().DATABASE_URL).db);

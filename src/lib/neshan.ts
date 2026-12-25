@@ -26,7 +26,6 @@ const searchReply = z.object({
     )
     .default([]),
 });
-const addressReply = z.object({ status: z.string(), formatted_address: z.string().nullish() });
 
 async function call(path: string, params: Record<string, string>, maxAge: number): Promise<unknown> {
   // Read apart from env(): the map must work without the database settings.
@@ -71,12 +70,6 @@ export async function searchPlaces(text: string, near: Point): Promise<Place[]> 
     }))
     .filter(inIran)
     .slice(0, 7);
-}
-
-export async function addressOf({ lat, lng }: Point): Promise<string | null> {
-  const parsed = addressReply.safeParse(await call("/v5/reverse", { lat: lat.toFixed(5), lng: lng.toFixed(5) }, 86400));
-  if (!parsed.success) throw new NeshanError("failed");
-  return parsed.data.status === "OK" ? parsed.data.formatted_address || null : null;
 }
 
 const STATUS = { "no-key": 503, "bad-key": 502, limit: 429, failed: 502 } as const;

@@ -9,15 +9,5 @@ export const ROLE_LABEL: Record<Role, string> = {
   ADMIN: "مدیر",
 };
 
-export const AREAS = {
-  "/account": ["CUSTOMER", "EXPERT", "SENIOR_EXPERT", "SUPPORT", "ADMIN"],
-  "/expert": ["EXPERT", "SENIOR_EXPERT", "ADMIN"],
-  "/admin": ["SUPPORT", "ADMIN"],
-  "/admin/users": ["ADMIN"],
-} as const satisfies Record<string, readonly Role[]>;
-export type Area = keyof typeof AREAS;
-
-export const canOpen = (role: Role, area: Area) => (AREAS[area] as readonly Role[]).includes(role);
-
-export const homeOf = (role: Role): Area =>
-  role === "ADMIN" || role === "SUPPORT" ? "/admin" : role === "CUSTOMER" ? "/account" : "/expert";
+/** Zamina's own team: these see the desk. */
+export const isStaff = (role: Role) => role !== "CUSTOMER";
