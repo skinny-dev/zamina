@@ -9,6 +9,8 @@ import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/in
 import { Progress } from "@/components/ui/progress";
 
 export const NewDot = ({ id }: { id: string }) => (NEW.has(id) ? <i className="inline-block size-1.5 shrink-0 rounded-full bg-brand" role="img" aria-label="جدید" title="جدید" /> : null);
+/** Unread messages. */
+export const Count = ({ n }: { n: number }) => (n ? <span className="grid h-4 min-w-4 place-items-center rounded-full bg-primary px-1 text-[0.65rem] leading-none font-semibold text-primary-foreground" aria-label={`${num(n)} پیام خوانده‌نشده`}>{num(n)}</span> : null);
 export const toman = (n: number) => `${num(n)} تومان`;
 export const date = (t: number) => new Date(t).toLocaleDateString("fa-IR", { month: "long", day: "numeric", year: "numeric" });
 
@@ -116,7 +118,7 @@ export function SearchBox({ v, onPick, id, hint, className }: { v: Village; onPi
 }
 
 export const Page = ({ title, text, action, children, className }: { title: string; text?: React.ReactNode; action?: React.ReactNode; children: React.ReactNode; className?: string }) => (
-  <div className={cn("mx-auto grid w-full max-w-6xl gap-6 px-4 py-8 md:px-6 md:py-10", className)}>
+  <div data-page className={cn("mx-auto grid w-full max-w-6xl grid-cols-[minmax(0,1fr)] gap-6 px-4 py-8 md:px-6 md:py-10", className)}>
     <div className="flex flex-wrap items-end justify-between gap-4">
       <div className="grid gap-1.5"><h1 className="text-2xl font-bold tracking-tight md:text-3xl">{title}</h1>{text && <p className="text-muted-foreground">{text}</p>}</div>
       {action}

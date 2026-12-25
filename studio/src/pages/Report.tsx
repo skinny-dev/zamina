@@ -2,7 +2,7 @@ import { useMemo, useState, type FormEvent } from "react";
 import { BadgeCheck, CircleX, TriangleAlert } from "lucide-react";
 import { en, fa, landTitle, resolveLand, type Village } from "@/land";
 import { serviceOf } from "@/flow";
-import { useStore } from "@/store";
+import { myCases, useStore } from "@/store";
 import { Checks, date, Facts, Page, PlanBars, Plot, Rows, useAnalysis } from "@/components/land";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -11,8 +11,9 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input } from "@/components/ui/input";
 
 export function Report({ v, id }: { v: Village; id: string }) {
-  const { cases } = useStore();
-  const c = cases.find((x) => x.id === id);
+  const store = useStore();
+  // A final report opens for anyone who verified its code; a free one stays with its owner.
+  const c = store.cases.find((x) => x.id === id && (x.status === "done" || myCases(store).includes(x)));
   const land = useMemo(() => (c ? resolveLand(v, c.land) : null), [v, c?.land]);
   const a = useAnalysis(v, land);
   if (!c || !land || !a) return <Page title="این گزارش پیدا نشد"><Button asChild className="w-fit"><a href="#cases">همه‌ی پرونده‌ها</a></Button></Page>;

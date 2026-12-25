@@ -1,25 +1,29 @@
 import { useEffect, useState } from "react";
-import { BadgeCheck, FolderOpen, House, LayoutDashboard, Map as MapIcon, Plus } from "lucide-react";
+import { BadgeCheck, House, LayoutDashboard, Map as MapIcon, Plus, UserRound } from "lucide-react";
 import { Direction } from "radix-ui";
 import type { Village } from "@/land";
+import { accountOf, unread, useStore } from "@/store";
 import { cn } from "@/lib/utils";
-import { NewDot, Page } from "@/components/land";
+import { Count, NewDot, Page } from "@/components/land";
 import { Button } from "@/components/ui/button";
 import { Toaster } from "@/components/ui/sonner";
 import { Home } from "@/pages/Home";
 import { MapPage } from "@/pages/MapPage";
 import { Order } from "@/pages/Order";
 import { Cases, CasePage } from "@/pages/Cases";
+import { AccountPage, Shell } from "@/pages/Account";
 import { Report, Verify } from "@/pages/Report";
 import { Desk } from "@/pages/Desk";
 
-const NAV = [["home", "خانه", House], ["map", "نقشه", MapIcon], ["cases", "پرونده‌ها", FolderOpen], ["verify", "استعلام", BadgeCheck], ["desk", "میز کار", LayoutDashboard]] as const;
+const NAV = [["home", "خانه", House], ["map", "نقشه", MapIcon], ["account", "حساب من", UserRound], ["verify", "استعلام", BadgeCheck], ["desk", "میز کار", LayoutDashboard]] as const;
 const read = () => location.hash.slice(1) || "home";
 
 export function App() {
   const [route, setRoute] = useState(read);
   const [village, setVillage] = useState<Village | null>(null);
   const [error, setError] = useState(false);
+  const store = useStore();
+  const news = unread(store);
   useEffect(() => {
     const f = () => { setRoute(read()); scrollTo(0, 0); };
     addEventListener("hashchange", f);
@@ -29,7 +33,7 @@ export function App() {
 
   const [page, ...rest] = route.split("-");
   const arg = rest.join("-");
-  const tab = page === "p" ? "map" : page === "case" || page === "report" ? "cases" : page;
+  const tab = page === "p" ? "map" : ["case", "cases", "report", "invoice"].includes(page) ? "account" : page;
 
   return (
     <Direction.Provider dir="rtl">
@@ -40,13 +44,16 @@ export function App() {
               <img src="./logo-light.svg" alt="" className="h-7 dark:hidden" /><img src="./logo-dark.svg" alt="" className="hidden h-7 dark:block" />
             </a>
             <nav className="hidden gap-1 md:flex" aria-label="بخش‌ها">
-              {NAV.map(([id, label]) => (
+              {NAV.filter(([id]) => id !== "account").map(([id, label]) => (
                 <Button key={id} asChild size="sm" variant="ghost" className={cn("text-muted-foreground", tab === id && "bg-accent text-foreground")}>
                   <a href={`#${id}`} aria-current={tab === id ? "page" : undefined}>{label}<NewDot id={id} /></a>
                 </Button>
               ))}
             </nav>
-            <Button asChild size="sm" className="ms-auto"><a href="#order"><Plus />ثبت زمین</a></Button>
+            <Button asChild size="sm" variant="ghost" className={cn("ms-auto max-md:hidden", tab === "account" && "bg-accent")}>
+              <a href="#account" aria-current={tab === "account" ? "page" : undefined}><UserRound /><span className="max-w-40 truncate">{store.draft.verified ? accountOf(store).name || "حساب من" : "ورود"}</span><Count n={news} /><NewDot id="account" /></a>
+            </Button>
+            <Button asChild size="sm" className="max-md:ms-auto md:-ms-4"><a href="#order"><Plus />ثبت زمین</a></Button>
           </div>
         </header>
         <main className="flex flex-1 flex-col">
@@ -54,8 +61,9 @@ export function App() {
             : !village ? <Page title="زمینا" text="نقشه‌ی زمین‌ها در حال باز شدن است…">{null}</Page>
             : page === "map" || page === "p" ? <MapPage v={village} code={page === "p" ? arg : ""} />
             : page === "order" ? <Order v={village} />
-            : page === "cases" ? <Cases v={village} />
-            : page === "case" ? <CasePage v={village} id={arg} />
+            : page === "cases" ? <Shell at="cases"><Cases v={village} /></Shell>
+            : page === "case" ? <Shell at="cases"><CasePage v={village} id={arg} /></Shell>
+            : page === "account" || page === "invoice" ? <AccountPage v={village} at={page === "invoice" ? "payments" : arg} invoice={page === "invoice" ? arg : ""} />
             : page === "report" ? <Report v={village} id={arg} />
             : page === "verify" ? <Verify v={village} />
             : page === "desk" ? <Desk v={village} />
@@ -64,7 +72,7 @@ export function App() {
         <nav className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t bg-background pb-[env(safe-area-inset-bottom)] md:hidden" aria-label="بخش‌ها">
           {NAV.map(([id, label, Icon]) => (
             <a key={id} href={`#${id}`} aria-current={tab === id ? "page" : undefined} className={cn("flex h-15 flex-col items-center justify-center gap-1 text-xs text-muted-foreground", tab === id && "font-semibold text-foreground")}>
-              <Icon className="size-5" /><span className="flex items-center gap-1">{label}<NewDot id={id} /></span>
+              <span className="relative"><Icon className="size-5" />{id === "account" && <span className="absolute -top-1.5 start-3.5 flex"><Count n={news} /></span>}</span><span className="flex items-center gap-1">{label}<NewDot id={id} /></span>
             </a>
           ))}
         </nav>

@@ -70,3 +70,16 @@ export function toUtm(lat: number, lon: number, zone: number): [number, number] 
     k * (M + N * Math.tan(p) * (A * A / 2 + ((5 - T + 9 * C + 4 * C * C) * A ** 4) / 24 + ((61 - 58 * T + T * T + 600 * C - 330 * ep) * A ** 6) / 720)),
   ];
 }
+
+/** UTM (northern half) → [lon, lat] in WGS84, for drawing local shapes over an online map. */
+export function toLonLat(e: number, n: number, zone: number): [number, number] {
+  const [a, f, k] = [6378137, 1 / 298.257223563, 0.9996];
+  const e2 = f * (2 - f), ep = e2 / (1 - e2), g = (1 - Math.sqrt(1 - e2)) / (1 + Math.sqrt(1 - e2));
+  const m = n / k / (a * (1 - e2 / 4 - (3 * e2 ** 2) / 64 - (5 * e2 ** 3) / 256));
+  const p = m + ((3 * g) / 2 - (27 * g ** 3) / 32) * Math.sin(2 * m) + ((21 * g ** 2) / 16 - (55 * g ** 4) / 32) * Math.sin(4 * m) + ((151 * g ** 3) / 96) * Math.sin(6 * m);
+  const w = 1 - e2 * Math.sin(p) ** 2;
+  const N = a / Math.sqrt(w), R = (a * (1 - e2)) / w ** 1.5, T = Math.tan(p) ** 2, C = ep * Math.cos(p) ** 2, D = (e - 500000) / (N * k);
+  const lat = p - ((N * Math.tan(p)) / R) * (D ** 2 / 2 - ((5 + 3 * T + 10 * C - 4 * C * C - 9 * ep) * D ** 4) / 24 + ((61 + 90 * T + 298 * C + 45 * T * T - 252 * ep - 3 * C * C) * D ** 6) / 720);
+  const lon = (D - ((1 + 2 * T + C) * D ** 3) / 6 + ((5 - 2 * C + 28 * T - 3 * C * C + 8 * ep + 24 * T * T) * D ** 5) / 120) / Math.cos(p);
+  return [zone * 6 - 183 + (lon * 180) / Math.PI, (lat * 180) / Math.PI];
+}

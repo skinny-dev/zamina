@@ -11,7 +11,7 @@ export function Steps({ names, now, done = false }: { names: string[]; now: numb
         <p className="flex justify-between text-sm"><span className="font-medium">{names[now]}</span><span className="text-muted-foreground">مرحله‌ی {fa(now + 1)} از {fa(names.length)}</span></p>
         <Progress value={((now + (done ? 1 : 0.5)) / names.length) * 100} aria-label="پیشرفت" />
       </div>
-      <ol className="hidden items-center gap-3 md:flex">
+      <ol className="hidden items-center gap-3 overflow-x-auto p-1 md:flex">
         {names.map((n, i) => {
           const past = done || i < now;
           return (

@@ -78,6 +78,12 @@ const FROM: Record<Action["type"], Status> = {
   docsOk: "review", sendDocs: "docs", submit: "work", return: "senior", approve: "senior", officesDone: "offices", deliver: "report",
 };
 
+const PAID = "پرداخت موفق؛ پرونده و فاکتور صادر شد";
+/** When the case was paid, or undefined. The invoice is read from this. */
+export const paidAt = (c: Case) => c.log.find((e) => e.text === PAID)?.at;
+/** Which report a case has: the free screening one, the final one, or none yet. */
+export const reportOf = (c: Case): "final" | "free" | null => (c.status === "done" ? "final" : serviceOf(c.service).free && c.status !== "insufficient" ? "free" : null);
+
 /** Status right after the automatic screening. Only the pre-purchase service has a free report. */
 export const screened = (service: string, enough: boolean): Status => (!enough ? "insufficient" : serviceOf(service).free ? "free" : "quote");
 
@@ -90,7 +96,7 @@ export function step(c: Case, a: Action, at = Date.now()): Case {
     case "quote": return go("quoted", "قیمت اعلام شد", true, { price: a.price });
     case "accept": return go("pay", "قیمت تأیید شد");
     case "cancel": return go("cancelled", "مشتری انصراف داد؛ تماس زمینا برای پرسش دلیل");
-    case "pay": return a.ok ? go("assign", "پرداخت موفق؛ پرونده و فاکتور صادر شد", true, { payFailed: false }) : go("pay", "پرداخت ناموفق بود", false, { payFailed: true });
+    case "pay": return a.ok ? go("assign", PAID, true, { payFailed: false }) : go("pay", "پرداخت ناموفق بود", false, { payFailed: true });
     case "assign": return go("review", `پرونده به ${a.expert} ارجاع شد`, true, { expert: a.expert });
     case "askDocs": return go("docs", `مدرک تکمیلی خواسته شد: ${a.ask}`, true, { ask: a.ask });
     case "docsOk": return go("work", "مدارک کافی است؛ کارشناسی شروع شد");

@@ -11,6 +11,7 @@
     "sample": "node scripts/sample-data.mjs"
   },
   "dependencies": {
+    "@neshan-maps-platform/maplibre-sdk": "^6.16.0",
     "@tailwindcss/vite": "^4.3.5",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",

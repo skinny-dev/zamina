@@ -7,7 +7,7 @@ import { family } from "@/components/land";
 
 export type Theme = "now" | "plan" | "value";
 export type Layers = { limit: boolean; roads: boolean; power: boolean };
-type Props = {
+export type MapProps = {
   v: Village; theme: Theme; layers: Layers; selected: string; area: Ring | null; focus: { x: number; y: number; zoom?: number; n: number } | null;
   drawing: boolean; points: Ring; onPoint: (x: number, y: number) => void; onSelect: (code: string) => void;
 };
@@ -15,7 +15,7 @@ const pt = (x: number, y: number): L.LatLngTuple => [y, x];
 const ring = (r: Ring) => { const o: L.LatLngTuple[] = []; for (let i = 0; i < r.length; i += 2) o.push(pt(r[i], r[i + 1])); return o; };
 const poly = (g: Poly) => g.map(ring);
 /** The final colour of a theme variable. A canvas can't read light-dark() itself. */
-function css(name: string) {
+export function css(name: string) {
   const probe = document.body.appendChild(document.createElement("i"));
   probe.style.color = `var(--${name})`;
   const colour = getComputedStyle(probe).color;
@@ -23,7 +23,7 @@ function css(name: string) {
   return colour;
 }
 /** Changes whenever the page turns light or dark, so the map repaints. */
-function useScheme() {
+export function useScheme() {
   const [n, setN] = useState(0);
   useEffect(() => {
     const q = matchMedia("(prefers-color-scheme: dark)");
@@ -35,9 +35,9 @@ function useScheme() {
   }, []);
   return n;
 }
-const VALUE: Record<string, string> = { کم: "v1", متوسط: "v2", زیاد: "v3" };
+export const VALUE: Record<string, string> = { کم: "v1", متوسط: "v2", زیاد: "v3" };
 
-export function LandMap(p: Props) {
+export function LandMap(p: MapProps) {
   const box = useRef<HTMLDivElement>(null);
   const map = useRef<L.Map>(null);
   const live = useRef(p);

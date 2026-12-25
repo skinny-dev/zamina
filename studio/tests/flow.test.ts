@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
-import { screened, SERVICES, step, type Action, type Case } from "../src/flow";
-import { gridPoints, lineDistance, ringArea, toUtm } from "../src/geo";
+import { paidAt, reportOf, screened, SERVICES, step, type Action, type Case } from "../src/flow";
+import { gridPoints, lineDistance, ringArea, toLonLat, toUtm } from "../src/geo";
 
 const start = (service: string): Case => ({ id: "1", service, land: { code: "1" }, phone: "", docs: {}, note: "", status: screened(service, true), log: [] });
 const run = (c: Case, ...a: Action[]) => a.reduce((x, y) => step(x, y, 0), c);
@@ -40,4 +40,24 @@ test("geometry", () => {
   const [e, n] = toUtm(0, 51, 39);
   expect(e).toBeCloseTo(500000, 3);
   expect(n).toBeCloseTo(0, 3);
+});
+
+test("an invoice exists only after a successful payment", () => {
+  const priced = run(start("setback"), { type: "quote", price: 1 }, { type: "accept" }, { type: "pay", ok: false });
+  expect(paidAt(priced)).toBeUndefined();
+  expect(paidAt(run(priced, { type: "pay", ok: true }))).toBe(0);
+});
+test("a report is free after screening and final after delivery", () => {
+  expect(reportOf(start("buy"))).toBe("free");
+  expect(reportOf(start("setback"))).toBeNull();
+  expect(reportOf({ ...start("setback"), status: "done" })).toBe("final");
+});
+
+test("local metres land on the online map within a centimetre", () => {
+  for (const [lat, lon] of [[37.316625, 49.979636], [35.7, 51.4], [27.2, 56.3]]) {
+    const zone = Math.floor(lon / 6) + 31;
+    const [x, y] = toLonLat(...toUtm(lat, lon, zone), zone);
+    expect(Math.abs(x - lon)).toBeLessThan(1e-7);
+    expect(Math.abs(y - lat)).toBeLessThan(1e-7);
+  }
 });

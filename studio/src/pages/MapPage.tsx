@@ -1,10 +1,11 @@
-import { useEffect, useMemo, useState } from "react";
-import { ChevronDown, ChevronUp, GitCompareArrows, Layers as LayersIcon, MousePointerClick, PenTool, Trash2, Undo2 } from "lucide-react";
+import { lazy, Suspense, useEffect, useMemo, useState } from "react";
+import { Bookmark, ChevronDown, ChevronUp, GitCompareArrows, Layers as LayersIcon, MousePointerClick, PenTool, Trash2, Undo2 } from "lucide-react";
 import { LandMap, type Layers, type Theme } from "@/LandMap";
-import { analyse, landTitle, num, resolveLand, type Hit, type Land, type Village } from "@/land";
+import { toast } from "sonner";
+import { analyse, landTitle, num, resolveLand, type Hit, type Land, type LandRef, type Village } from "@/land";
 import { cn } from "@/lib/utils";
-import { setDraft, toggleCompare, useStore } from "@/store";
-import { ringArea, type Ring } from "@/geo";
+import { accountOf, sameLand, setDraft, toggleCompare, toggleSaved, useStore } from "@/store";
+import { bbox, ringArea, type Ring } from "@/geo";
 import { Checks, Facts, FAMILIES, NewDot, PlanBars, SearchBox, useAnalysis } from "@/components/land";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -13,12 +14,16 @@ import { Item, ItemActions, ItemContent, ItemDescription, ItemTitle } from "@/co
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 
+/** Neshan's street map lies under the land layers when its key is set; otherwise the land layers stand alone. */
+const NeshanMap = import.meta.env.VITE_NESHAN_MAP_KEY ? lazy(() => import("@/NeshanMap")) : null;
+
 const THEMES: [Theme, string][] = [["now", "وضع موجود"], ["plan", "طرح هادی"], ["value", "ارزش"]];
 const LAYERS: [keyof Layers, string][] = [["limit", "محدوده‌ی روستا"], ["roads", "معابر"], ["power", "خط برق"]];
 const VALUES = [["v1", "کم"], ["v2", "متوسط"], ["v3", "زیاد"]];
 
 export function MapPage({ v, code }: { v: Village; code: string }) {
-  const { compare } = useStore();
+  const store = useStore();
+  const { compare } = store;
   const [theme, setTheme] = useState<Theme>("now");
   const [layers, setLayers] = useState<Layers>({ limit: true, roads: false, power: false });
   const [focus, setFocus] = useState<{ x: number; y: number; zoom?: number; n: number } | null>(null);
@@ -27,6 +32,7 @@ export function MapPage({ v, code }: { v: Village; code: string }) {
   const [area, setArea] = useState<Ring | null>(null);
   const [open, setOpen] = useState(true);
   const [comparing, setComparing] = useState(false);
+  const [neshan, setNeshan] = useState(!!NeshanMap);
 
   const land = useMemo<Land | null>(() => (area ? resolveLand(v, { ring: area }) : code ? resolveLand(v, { code }) : null), [v, code, area]);
   const a = useAnalysis(v, land);
@@ -45,8 +51,14 @@ export function MapPage({ v, code }: { v: Village; code: string }) {
   const select = (c: string) => { if (!c) return; setArea(null); setComparing(false); location.hash = `p-${c}`; };
   const pick = (h: Hit) => { if (h.code) select(h.code); else setFocus({ x: h.x, y: h.y, n: Date.now() }); };
   const startDraw = () => { setArea(null); setPoints([]); setDrawing(true); setComparing(false); if (code) location.hash = "map"; };
-  const finish = () => { setArea([...points, points[0], points[1]]); setPoints([]); setDrawing(false); setOpen(true); };
-  const order = () => { setDraft({ land: area ? { ring: area } : { code }, stage: 1 }); location.hash = "order"; };
+  const finish = () => {
+    const [x1, y1, x2, y2] = bbox(points);
+    setArea([...points, points[0], points[1]]); setPoints([]); setDrawing(false); setOpen(true);
+    setFocus({ x: (x1 + x2) / 2, y: (y1 + y2) / 2, n: Date.now() }); // the details card may have covered it
+  };
+  const ref: LandRef = area ? { ring: area } : { code };
+  const saved = accountOf(store).saved.some((x) => sameLand(x, ref));
+  const order = () => { setDraft({ land: ref, stage: 1 }); location.hash = "order"; };
   const rows = comparing ? compare.map((c) => resolveLand(v, { code: c })).filter((l): l is Land => !!l).map((l) => ({ l, a: analyse(v, l) })) : [];
   const showCompare = comparing && rows.length > 0;
 
@@ -73,6 +85,8 @@ export function MapPage({ v, code }: { v: Village; code: string }) {
     </Tabs>
   ) : null;
 
+  const map = { v, theme, layers, selected: area ? "" : code, area, focus, drawing, points, onPoint: (x: number, y: number) => setPoints((p) => [...p, x, y]), onSelect: select };
+
   return (
     <div className="relative flex h-[calc(100svh-7.25rem-env(safe-area-inset-bottom))] overflow-hidden md:h-[calc(100svh-3.5rem)]">
       <aside data-cover={body ? "" : undefined} className={cn(
@@ -84,7 +98,8 @@ export function MapPage({ v, code }: { v: Village; code: string }) {
           <>
             <div className="flex items-center gap-3 p-4 pb-3">
               <div className="grid gap-0.5"><h1 className="text-lg font-semibold">{showCompare ? "مقایسه‌ی زمین‌ها" : landTitle(land!)}</h1>{!showCompare && <p className="text-sm text-muted-foreground">{num(land!.area)} متر مربع، {land!.nb || v.name}</p>}</div>
-              <Button size="icon" variant="ghost" className="ms-auto md:hidden" aria-expanded={open} aria-label={open ? "کوچک کردن" : "باز کردن"} onClick={() => setOpen(!open)}>{open ? <ChevronDown /> : <ChevronUp />}</Button>
+              {!showCompare && <Button size="icon" variant="ghost" className="relative ms-auto" aria-pressed={saved} aria-label={saved ? "حذف از زمین‌های من" : "ذخیره در زمین‌های من"} title={saved ? "حذف از زمین‌های من" : "ذخیره در زمین‌های من"} onClick={() => toggleSaved(ref)}><Bookmark className={cn(saved && "fill-current")} /><span className="absolute end-1 top-1 flex"><NewDot id="save" /></span></Button>}
+              <Button size="icon" variant="ghost" className={cn("md:hidden", showCompare && "ms-auto")} aria-expanded={open} aria-label={open ? "کوچک کردن" : "باز کردن"} onClick={() => setOpen(!open)}>{open ? <ChevronDown /> : <ChevronUp />}</Button>
             </div>
             <div className={cn("min-h-0 flex-1 overflow-y-auto px-4 pb-4", !open && "max-md:hidden")}>{body}</div>
             {!showCompare && (
@@ -100,7 +115,7 @@ export function MapPage({ v, code }: { v: Village; code: string }) {
       </aside>
 
       <div className="relative min-w-0 flex-1">
-        <LandMap v={v} theme={theme} layers={layers} selected={area ? "" : code} area={area} focus={focus} drawing={drawing} points={points} onPoint={(x, y) => setPoints((p) => [...p, x, y])} onSelect={select} />
+        {NeshanMap && neshan ? <Suspense><NeshanMap {...map} onFail={() => { setNeshan(false); toast.error("نقشه‌ی نشان باز نشد؛ لایه‌های زمین بدون آن نشان داده می‌شود"); }} /></Suspense> : <LandMap {...map} />}
 
         <div className="pointer-events-none absolute inset-x-3 top-3 z-10 grid gap-2 *:pointer-events-auto">
           <SearchBox v={v} id="map-search-phone" onPick={pick} hint="قطعه، خیابان، مختصات" className="md:hidden" />
@@ -118,13 +133,13 @@ export function MapPage({ v, code }: { v: Village; code: string }) {
         </div>
 
         {drawing ? (
-          <div role="status" className="absolute inset-x-3 bottom-3 z-10 mx-auto flex max-w-lg flex-wrap items-center gap-2 rounded-lg border bg-background p-3 shadow-md">
+          <div role="status" data-bottom className="absolute inset-x-3 bottom-3 z-10 mx-auto flex max-w-lg flex-wrap items-center gap-2 rounded-lg border bg-background p-3 shadow-md">
             <p className="grow text-sm max-sm:basis-full">{points.length < 6 ? "روی گوشه‌های زمین بزنید؛ دست‌کم سه گوشه." : `${num(points.length / 2)} گوشه، ${num(ringArea(points))} متر مربع`}</p>
             <Button variant="outline" size="sm" className="max-sm:flex-1" disabled={!points.length} onClick={() => setPoints(points.slice(0, -2))}><Undo2 />حذف آخری</Button>
             <Button size="sm" className="max-sm:flex-1" disabled={points.length < 6} onClick={finish}>پایان رسم</Button>
           </div>
         ) : (
-          <ul className={cn("absolute end-16 bottom-3 z-10 flex flex-wrap gap-x-3 gap-y-1 rounded-md border bg-background px-3 py-2 text-xs max-md:start-3", body && "max-md:hidden")}>
+          <ul data-bottom className={cn("absolute end-16 bottom-3 z-10 flex flex-wrap gap-x-3 gap-y-1 rounded-md border bg-background px-3 py-2 text-xs max-md:start-3", body && "max-md:hidden")}>
             {(theme === "value" ? VALUES : Object.entries(FAMILIES).map(([k, t]) => [`u-${k}`, t])).map(([k, t]) => <li key={k} className="flex items-center gap-1.5"><i className="size-3 rounded-xs" style={{ background: `var(--${k})` }} />{t}</li>)}
           </ul>
         )}

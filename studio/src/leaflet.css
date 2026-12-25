@@ -3,3 +3,12 @@
 .leaflet-container .leaflet-bar a { width: 40px; height: 40px; line-height: 40px; color: var(--foreground); background: var(--card); border-color: var(--border); }
 .leaflet-container .leaflet-control-scale-line { color: var(--foreground); background: none; border-color: var(--foreground); text-shadow: none; }
 .drawing .leaflet-container { cursor: crosshair; }
+
+/* The same controls on Neshan's map. --lift keeps its logo clear of the panels that lie on the map. */
+.neshan .maplibregl-map { background: var(--map); font: inherit; }
+.neshan .maplibregl-ctrl-bottom-right { bottom: var(--lift); }
+.neshan .maplibregl-ctrl-group { border: 1px solid var(--border); border-radius: var(--radius-md); overflow: hidden; background: var(--card); box-shadow: 0 1px 2px #0000000d; }
+.neshan .maplibregl-ctrl-group button { width: 40px; height: 40px; }
+.dark-map .maplibregl-ctrl-group button .maplibregl-ctrl-icon { filter: invert(1); }
+.neshan .maplibregl-ctrl-scale { color: var(--foreground); background: none; border-color: var(--foreground); }
+.neshan.drawing .maplibregl-canvas-container { cursor: crosshair; }

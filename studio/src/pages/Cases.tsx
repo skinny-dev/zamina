@@ -1,9 +1,9 @@
-import { useMemo } from "react";
-import { ArrowLeft, FileText, MessageSquare, PauseCircle, Upload } from "lucide-react";
+import { useMemo, useState } from "react";
+import { ArrowLeft, FileText, MessageSquare, PauseCircle, ReceiptText, Upload } from "lucide-react";
 import { toast } from "sonner";
 import { fa, landTitle, num, resolveLand, type Village } from "@/land";
-import { serviceOf, STATUS, type Case, type Status } from "@/flow";
-import { act, setDraft, useStore } from "@/store";
+import { paidAt, serviceOf, STATUS, type Case, type Status } from "@/flow";
+import { act, myCases, setDraft, useStore } from "@/store";
 import { date, Page, Plot, Rows, toman } from "@/components/land";
 import { Steps } from "@/components/steps";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -12,6 +12,8 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardAction, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Item, ItemActions, ItemContent, ItemDescription, ItemMedia, ItemTitle } from "@/components/ui/item";
+import { cn } from "@/lib/utils";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 
 export const StatusBadge = ({ s }: { s: Status }) => <Badge variant={STATUS[s].turn === "customer" ? "default" : s === "cancelled" ? "outline" : "secondary"}>{STATUS[s].label}</Badge>;
@@ -19,13 +21,21 @@ export const Thumb = ({ v, c }: { v: Village; c: Case }) => {
   const land = useMemo(() => resolveLand(v, c.land), [v, c.land]);
   return land && <Plot v={v} land={land} pad={12} scale={false} className="size-12" />;
 };
-const nameOf = (v: Village, c: Case) => { const l = resolveLand(v, c.land); return l ? landTitle(l) : "زمین نامشخص"; };
+export const nameOf = (v: Village, c: Case) => { const l = resolveLand(v, c.land); return l ? landTitle(l) : "زمین نامشخص"; };
+
+const FILTERS: [string, (c: Case) => boolean][] = [["همه", () => true], ["نوبت شما", (c) => STATUS[c.status].turn === "customer"], ["نزد زمینا", (c) => !["customer", null].includes(STATUS[c.status].turn)], ["بسته", (c) => !STATUS[c.status].turn]];
 
 export function Cases({ v }: { v: Village }) {
-  const { cases } = useStore();
+  const all = myCases(useStore());
+  const [filter, setFilter] = useState("همه");
+  const cases = all.filter(FILTERS.find(([n]) => n === filter)![1]);
   return (
     <Page title="پرونده‌ها" text="پرونده‌هایی که رنگ پررنگ دارند منتظر شما هستند.">
-      <Card className="hidden py-0 md:block">
+      <ToggleGroup type="single" variant="outline" value={filter} onValueChange={(x) => x && setFilter(x)} aria-label="فیلتر پرونده‌ها" className="max-sm:w-full">
+        {FILTERS.map(([n, f]) => <ToggleGroupItem key={n} value={n} className="px-3 max-sm:flex-1">{n} ({num(all.filter(f).length)})</ToggleGroupItem>)}
+      </ToggleGroup>
+      {cases.length === 0 && <p className="text-sm text-muted-foreground">پرونده‌ای در این دسته نیست.</p>}
+      <Card className={cn("hidden py-0", cases.length && "md:block")}>
         <Table>
           <TableHeader><TableRow><TableHead className="ps-4">خدمت</TableHead><TableHead>زمین</TableHead><TableHead>پرونده</TableHead><TableHead>آخرین تغییر</TableHead><TableHead>وضعیت</TableHead><TableHead /></TableRow></TableHeader>
           <TableBody>{cases.map((c) => (
@@ -54,8 +64,9 @@ const LINE: [string, Status[]][] = [
 ];
 
 export function CasePage({ v, id }: { v: Village; id: string }) {
-  const { cases, draft } = useStore();
-  const c = cases.find((x) => x.id === id);
+  const store = useStore();
+  const { draft } = store;
+  const c = myCases(store).find((x) => x.id === id);
   const land = useMemo(() => (c ? resolveLand(v, c.land) : null), [v, c?.land]);
   const redo = useMemo(() => (draft.land ? resolveLand(v, draft.land) : null), [v, draft.land]);
   if (!c || !land) return <Page title="این پرونده پیدا نشد"><Button asChild className="w-fit"><a href="#cases">همه‌ی پرونده‌ها</a></Button></Page>;
@@ -67,7 +78,7 @@ export function CasePage({ v, id }: { v: Village; id: string }) {
   return (
     <Page title={s.name} text={`${landTitle(land)}، پرونده‌ی ${fa(c.id)}${c.sample ? "، نمونه" : ""}`} action={<Button asChild variant="outline" size="sm"><a href="#cases">همه‌ی پرونده‌ها</a></Button>}>
       <Steps names={line.map(([n]) => n)} now={line.findIndex(([, l]) => l.includes(c.status))} done={c.status === "done"} />
-      <div className="grid items-start gap-6 lg:grid-cols-[1fr_20rem]">
+      <div className="grid items-start gap-6 xl:grid-cols-[1fr_18rem]">
         <div className="grid gap-6">
           <Card data-turn>
             <CardHeader><CardTitle role="heading" aria-level={2} className="text-lg">{st.label}</CardTitle><CardDescription>{st.hint}</CardDescription>{st.turn === "customer" && <CardAction><Badge>نوبت شما</Badge></CardAction>}</CardHeader>
@@ -90,6 +101,7 @@ export function CasePage({ v, id }: { v: Village; id: string }) {
               {c.status === "pay" && <><Button onClick={() => { act(c.id, { type: "pay", ok: true }); toast.success("پرداخت شد و پرونده تشکیل شد"); }}>پرداخت موفق</Button><Button variant="outline" onClick={() => act(c.id, { type: "pay", ok: false })}>پرداخت ناموفق</Button></>}
               {c.status === "docs" && <Button asChild className="relative"><label><Upload />بارگذاری مدرک<input type="file" className="absolute inset-0 w-full cursor-pointer opacity-0" onChange={(e) => { const f = e.target.files?.[0]; if (f) act(c.id, { type: "sendDocs", file: f.name }); }} /></label></Button>}
               {c.status === "done" && <Button asChild><a href={`#report-${c.id}`}><FileText />دیدن گزارش نهایی</a></Button>}
+              {paidAt(c) && <Button asChild variant="outline"><a href={`#invoice-${c.id}`}><ReceiptText />فاکتور</a></Button>}
               {st.turn && st.turn !== "customer" && <Button asChild variant="outline"><a href={`#desk-${c.id}`}>ادامه از سمت زمینا<ArrowLeft /></a></Button>}
             </CardFooter>
           </Card>
