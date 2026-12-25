@@ -2,7 +2,7 @@ import { useMemo, useState, type FormEvent } from "react";
 import { en, fa, landTitle, num, resolveLand, type Hit, type Village } from "../land";
 import { screened, SERVICES, serviceOf, type Case } from "../flow";
 import { emptyDraft, get, nextId, set, setDraft, useStore } from "../store";
-import { Plot, SearchBox } from "../ui";
+import { NewDot, Plot, SearchBox } from "../ui";
 
 const STAGES = ["ورود", "خدمت", "زمین", "مدارک", "بازبینی"];
 
@@ -21,6 +21,7 @@ export function Order({ v }: { v: Village }) {
     const at = Date.now();
     const c: Case = {
       id, service: d.service, land: d.land!, phone: d.phone, docs: Object.fromEntries([...service.must, ...service.may].filter((k) => d.docs[k]).map((k) => [k, d.docs[k]])), note: d.note, status,
+      parts: service.parts?.filter((x) => d.parts.includes(x)),
       log: [{ at, text: "درخواست ثبت شد" }, { at, text: enough ? "غربالگری خودکار: داده کافی است" : "غربالگری خودکار: داده ناکافی" }],
     };
     set({ cases: [c, ...get().cases], draft: { ...emptyDraft, phone: d.phone, verified: true, stage: 1 } });
@@ -42,6 +43,12 @@ export function Order({ v }: { v: Village }) {
                   <label key={s.id}><input type="radio" name="service" checked={d.service === s.id} onChange={() => setDraft({ service: s.id })} /><span><b>{s.name}</b><small>{s.group}، {s.sla}</small></span></label>
                 ))}
               </div>
+              {service.parts && <>
+                <h3>در {service.name} کدام کمک را لازم دارید؟<NewDot id="parts" /></h3>
+                <div className="options">{service.parts.map((x) => (
+                  <label key={x}><input type="checkbox" checked={d.parts.includes(x)} onChange={() => setDraft({ parts: d.parts.includes(x) ? d.parts.filter((y) => y !== x) : [...d.parts, x] })} /><span><b>{x}</b></span></label>
+                ))}</div>
+              </>}
               <div className="do"><button className="btn" onClick={() => go(2)}>ادامه</button></div>
             </>
           )}
@@ -68,7 +75,7 @@ export function Order({ v }: { v: Village }) {
             <>
               <h2>بازبینی درخواست</h2>
               <dl className="facts">
-                <div><dt>خدمت</dt><dd>{service.name}</dd></div><div><dt>زمان انجام</dt><dd>{service.sla}</dd></div>
+                <div><dt>خدمت</dt><dd>{service.name}</dd></div>{service.parts && <div><dt>کمک‌ها</dt><dd>{service.parts.filter((x) => d.parts.includes(x)).join("، ") || "انتخاب نشده"}</dd></div>}<div><dt>زمان انجام</dt><dd>{service.sla}</dd></div>
                 <div><dt>زمین</dt><dd>{land ? landTitle(land) : "انتخاب نشده"}</dd></div><div><dt>موبایل</dt><dd><bdi>{fa(d.phone)}</bdi></dd></div>
                 <div><dt>مدارک شما</dt><dd>{num(Object.values(d.docs).filter((x) => x.have === "yes").length)} مورد</dd></div><div><dt>به عهده‌ی زمینا</dt><dd>{num(Object.values(d.docs).filter((x) => x.have === "zamina").length)} مورد</dd></div>
               </dl>

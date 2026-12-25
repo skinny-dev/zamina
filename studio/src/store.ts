@@ -2,11 +2,11 @@ import { useSyncExternalStore } from "react";
 import { step, type Action, type Case, type DocState } from "./flow";
 import type { LandRef } from "./land";
 
-export type Draft = { stage: number; phone: string; verified: boolean; service: string; land: LandRef | null; docs: Record<string, DocState>; note: string };
+export type Draft = { stage: number; phone: string; verified: boolean; service: string; land: LandRef | null; docs: Record<string, DocState>; note: string; parts: string[] };
 type State = { cases: Case[]; draft: Draft; compare: string[] };
 
 const KEY = "zamina-studio-1";
-export const emptyDraft: Draft = { stage: 0, phone: "", verified: false, service: "buy", land: null, docs: {}, note: "" };
+export const emptyDraft: Draft = { stage: 0, phone: "", verified: false, service: "buy", land: null, docs: {}, note: "", parts: [] };
 
 const day = 86400000;
 function samples(): Case[] {

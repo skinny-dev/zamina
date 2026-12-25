@@ -35,7 +35,13 @@ export function LandMap(p: Props) {
     map.current = m;
     const ro = new ResizeObserver(() => m.invalidateSize({ pan: false }));
     ro.observe(box.current!);
-    return () => { ro.disconnect(); m.remove(); };
+    return () => {
+      ro.disconnect();
+      m.stop();
+      // Leaflet finishes a zoom on a timer, which would otherwise fire on the removed map.
+      Object.assign(m, { _animatingZoom: false });
+      m.remove();
+    };
   }, []);
 
   useEffect(() => {

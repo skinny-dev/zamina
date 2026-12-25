@@ -8,10 +8,10 @@ export type DocState = { have: "yes" | "zamina"; file?: string };
 export type Event = { at: number; text: string; sms?: boolean };
 export type Case = {
   id: string; service: string; land: LandRef; phone: string; docs: Record<string, DocState>; note: string; status: Status; log: Event[];
-  price?: number; expert?: string; ask?: string; opinion?: string; returned?: string; track?: string; payFailed?: boolean; sample?: boolean;
+  price?: number; parts?: string[]; expert?: string; ask?: string; opinion?: string; returned?: string; track?: string; payFailed?: boolean; sample?: boolean;
 };
 
-export type Service = { id: string; group: string; name: string; sla: string; must: string[]; may: string[]; offices: string[]; free?: boolean };
+export type Service = { id: string; group: string; name: string; sla: string; must: string[]; may: string[]; offices: string[]; free?: boolean; parts?: string[] };
 
 const ID = "مدارک هویتی (تصویر کارت ملی)";
 const DEED = "سند مالکیت یا مدرک جایگزین";
@@ -23,6 +23,12 @@ const TAX = "گواهی عدم بدهی عوارض";
 const PAST = "مکاتبات و شکایت‌های قبلی";
 const SPLIT = "نقشه‌ی تفکیکی و صورت‌جلسه‌های قبلی";
 const NEIGHBOUR = "مدارک ملک مجاور";
+const FULL_ID = "مدارک هویتی (کارت ملی و تمام صفحات شناسنامه)";
+const PLANS = "نقشه‌های مصوب و نقشه‌ی چون‌ساخت";
+const BUILT = "پروانه‌ی ساختمانی و گواهی پایان کار";
+const VERDICT = "رأی کمیسیون و ابلاغیه، اگر صادر شده";
+const FINE = "رسید پرداخت جریمه، اگر رأی صادر شده";
+const PARTS = ["درخواست وکیل دادگستری", "لایحه‌ی دفاعیه برای دیوان عدالت اداری", "تأمین دلیل توسط کارشناس رسمی"];
 const OFFICIAL = "زمان تابع مراجع (هفته تا ماه)";
 
 export const SERVICES: Service[] = [
@@ -33,9 +39,9 @@ export const SERVICES: Service[] = [
   { id: "permit", group: "مجوزها و ضوابط شهری", name: "پروانه‌ی ساختمانی", sla: OFFICIAL, must: [ID, DEED, "نقشه‌های مصوب", "گزارش فنی و ژئوتکنیک"], may: [AGENT, REG, UTM, "برگ ضوابط", TAX], offices: ["شهرداری", "نظام مهندسی", "بنیاد مسکن"] },
   { id: "use", group: "مجوزها و ضوابط شهری", name: "استعلام کاربری", sla: "۳ تا ۱۵ روز کاری", must: [ID, DEED, "نقشه‌ی UTM"], may: [AGENT, REG, TAX], offices: ["شهرداری", "دهیاری", "بنیاد مسکن"] },
   { id: "setback", group: "مجوزها و ضوابط شهری", name: "استعلام حرایم", sla: "۳ تا ۲۰ روز کاری", must: [ID, DEED, PHOTO], may: [AGENT, REG, UTM, TAX], offices: ["آب منطقه‌ای", "اداره برق", "اداره گاز", "راه و شهرسازی", "منابع طبیعی", "میراث فرهنگی"] },
-  { id: "change", group: "مجوزها و ضوابط شهری", name: "تغییر کاربری اراضی", sla: OFFICIAL, must: [ID, DEED], may: [AGENT, REG, UTM], offices: ["جهاد کشاورزی", "شهرداری"] },
-  { id: "c100", group: "تخلفات و کمیسیون‌ها", name: "کمیسیون ماده ۱۰۰", sla: OFFICIAL, must: [ID, DEED], may: [AGENT, PAST, PHOTO], offices: ["شهرداری"] },
-  { id: "c99", group: "تخلفات و کمیسیون‌ها", name: "کمیسیون ماده ۹۹", sla: OFFICIAL, must: [ID, DEED], may: [AGENT, PAST, PHOTO], offices: ["استانداری"] },
+  { id: "change", group: "مجوزها و ضوابط شهری", name: "تغییر کاربری اراضی", sla: OFFICIAL, must: [FULL_ID, DEED, PHOTO], may: [AGENT, REG, UTM, "برگ ضوابط یا پاسخ استعلام شهرداری", "استعلام‌های بخشی از اداره‌ها", "شرح پروژه یا طرح توجیهی", "پروانه و پایان کار یا عدم خلاف قبلی"], offices: ["شهرداری", "دهیاری", "بنیاد مسکن", "جهاد کشاورزی", "امور اراضی کشور", "حفاظت محیط زیست", "امور اقتصادی و دارایی"] },
+  { id: "c100", group: "تخلفات و کمیسیون‌ها", name: "کمیسیون ماده ۱۰۰", sla: OFFICIAL, parts: PARTS, must: [FULL_ID, DEED, REG, UTM, TAX, "گزارش تخلف شهرداری", "اخطار توقف عملیات", "صورت‌جلسه یا گزارش مأمور شهرداری", "گزارش مهندس ناظر", BUILT, PLANS, PHOTO], may: [AGENT, VERDICT, FINE], offices: ["کمیسیون ماده ۱۰۰"] },
+  { id: "c99", group: "تخلفات و کمیسیون‌ها", name: "کمیسیون ماده ۹۹", sla: OFFICIAL, parts: PARTS, must: [FULL_ID, DEED, REG, UTM, "گزارش تخلف", "اخطار توقف عملیات", "صورت‌جلسه یا گزارش مأمور دهیاری، بخشداری یا فرمانداری", "گزارش مهندس ناظر", BUILT, PLANS, PHOTO, "استعلام‌های اداره‌های مرتبط"], may: [AGENT, VERDICT, FINE], offices: ["کمیسیون ماده ۹۹"] },
   { id: "shade", group: "ساختمان و املاک مجاور", name: "اشرافیت و سایه‌اندازی", sla: "۵ تا ۱۰ روز کاری", must: [ID, DEED, PHOTO, PAST], may: [AGENT, UTM, NEIGHBOUR], offices: ["شهرداری", "نظام مهندسی", "دادگستری"] },
   { id: "nuisance", group: "ساختمان و املاک مجاور", name: "مزاحمت ساخت‌وساز مجاور", sla: "۵ تا ۱۰ روز کاری", must: [ID, DEED, PHOTO], may: [AGENT, PAST, NEIGHBOUR], offices: ["شهرداری"] },
   { id: "damage", group: "ساختمان و املاک مجاور", name: "آسیب واردشده به ملک", sla: "۵ تا ۱۰ روز کاری", must: [ID, DEED, PHOTO, "شناسنامه‌ی فنی بنا"], may: [AGENT, UTM, PAST, NEIGHBOUR], offices: ["شهرداری", "نظام مهندسی", "دادگستری"] },

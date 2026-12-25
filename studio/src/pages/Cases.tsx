@@ -70,6 +70,7 @@ export function CasePage({ v, id }: { v: Village; id: string }) {
         </div>
         <aside className="card aside">
           <Plot v={v} land={land} tint="now" /><b>{landTitle(land)}</b><p>{num(land.area)} متر مربع</p>
+          {!!c.parts?.length && <p>کمک‌ها: {c.parts.join("، ")}</p>}
           {s.offices.length > 0 && <p>اداره‌های مرتبط: {s.offices.join("، ")}</p>}
           {Object.keys(c.docs).length > 0 && <ul className="plain">{Object.entries(c.docs).map(([k, x]) => <li key={k}>{k}<small>{x.have === "yes" ? x.file : "زمینا تهیه می‌کند"}</small></li>)}</ul>}
         </aside>
