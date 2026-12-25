@@ -3,10 +3,12 @@
  * On each release, set LATEST_RELEASE to its version. Give a feature the version it will ship in.
  * Before the first release nothing is marked, because there is nothing to compare with.
  */
-export const LATEST_RELEASE: string | null = null;
+export const LATEST_RELEASE: string | null = "0.1.0";
 
 export const FEATURES = {
   staff: "0.1.0",
+  mapSearch: "0.2.0",
+  mapHere: "0.2.0",
 } as const satisfies Record<string, string>;
 export type Feature = keyof typeof FEATURES;
 

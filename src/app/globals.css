@@ -1,5 +1,14 @@
 @import "tailwindcss";
 
+/* Home map: the panel sits beside the map on laptops and on anything held sideways, and above it otherwise. */
+@custom-variant side {
+  @media (min-width: 64rem), (min-width: 35rem) and (orientation: landscape) {
+    @slot;
+  }
+}
+/* A phone held sideways: every line counts. */
+@custom-variant short (@media (max-height: 30rem) and (orientation: landscape));
+
 @theme {
   --color-navy: #0f324b;
   --color-navy-soft: #40586a;
