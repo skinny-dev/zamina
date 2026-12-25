@@ -5,7 +5,7 @@ import { LandMap, type Focus, type Layers, type Theme } from "@/LandMap";
 import { toast } from "sonner";
 import { analyse, landTitle, num, resolveLand, type Hit, type Land, type LandRef, type Village } from "@/land";
 import { cn } from "@/lib/utils";
-import { accountOf, sameLand, setDraft, toggleCompare, toggleSaved, useStore } from "@/store";
+import { accountOf, orderFor, sameLand, setDraft, toggleCompare, toggleSaved, useStore } from "@/store";
 import { bbox, crosses, lineLength, ringArea, type Ring } from "@/geo";
 import { Checks, Facts, FAMILIES, NewDot, PlanBars, SearchBox, useAnalysis } from "@/components/land";
 import { Compare, MOST } from "@/components/compare";
@@ -105,7 +105,7 @@ export function MapPage({ v, code }: { v: Village; code: string }) {
   ) : land && a ? (
     <Tabs defaultValue="checks">
       <TabsList className="w-full"><TabsTrigger value="checks">بررسی</TabsTrigger><TabsTrigger value="plan">طرح هادی</TabsTrigger><TabsTrigger value="facts">مشخصات</TabsTrigger></TabsList>
-      <TabsContent value="checks" className="pt-3"><Checks a={a} /></TabsContent>
+      <TabsContent value="checks" className="pt-3"><Checks a={a} onAsk={(s) => orderFor(ref, s)} /></TabsContent>
       <TabsContent value="plan" className="pt-3"><PlanBars a={a} /></TabsContent>
       <TabsContent value="facts" className="pt-3"><Facts l={land} /></TabsContent>
     </Tabs>

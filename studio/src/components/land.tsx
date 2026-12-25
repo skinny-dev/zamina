@@ -1,7 +1,8 @@
 import { useMemo, useState, type FormEvent } from "react";
-import { CircleAlert, CircleCheck, MapPin, Navigation, Search, TriangleAlert } from "lucide-react";
+import { ArrowLeft, CircleAlert, CircleCheck, MapPin, Navigation, Search, TriangleAlert } from "lucide-react";
 import { bbox, type Poly } from "@/geo";
 import { analyse, fa, landTitle, num, search, type Analysis, type Hit, type Land, type Village } from "@/land";
+import { INQUIRY, serviceOf } from "@/flow";
 import { cn } from "@/lib/utils";
 import { NEW } from "@/releases";
 import { Button } from "@/components/ui/button";
@@ -50,14 +51,16 @@ export function Plot({ v, land, pad = 45, wide = 1, tint = "now", scale = true, 
 
 export const TONE = { ok: [CircleCheck, "text-ok", "بدون مشکل"], look: [TriangleAlert, "text-warn", "نیاز به بررسی"], stop: [CircleAlert, "text-destructive", "هشدار"] } as const;
 
-export const Checks = ({ a, brief = false }: { a: Analysis; brief?: boolean }) => (
-  <ul className={brief ? "grid gap-1.5" : "divide-y"}>
+/** With `onAsk`, every warning links to the service that answers it. */
+export const Checks = ({ a, onAsk }: { a: Analysis; onAsk?: (service: string) => void }) => (
+  <ul className="divide-y">
     {a.checks.map((c) => {
       const [Icon, colour, label] = TONE[c.tone];
       return (
-        <li key={c.key} className={cn("flex gap-3", !brief && "py-3 first:pt-0 last:pb-0")}>
+        <li key={c.key} className="flex gap-3 py-3 first:pt-0 last:pb-0">
           <Icon className={cn("mt-0.5 size-4 shrink-0", colour)} aria-label={label} />
-          <div className="grid gap-0.5"><span className="text-sm font-medium">{c.title}</span>{!brief && <span className="text-sm text-muted-foreground">{c.text}</span>}</div>
+          <div className="grid gap-0.5"><span className="text-sm font-medium">{c.title}</span><span className="text-sm text-muted-foreground">{c.text}</span>
+            {onAsk && c.tone !== "ok" && <Button variant="link" size="sm" className="w-fit px-0!" onClick={() => onAsk(INQUIRY[c.key])}>{serviceOf(INQUIRY[c.key]).name} با کارشناس<ArrowLeft /><NewDot id="ask" /></Button>}</div>
         </li>
       );
     })}

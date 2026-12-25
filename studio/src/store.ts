@@ -53,6 +53,8 @@ export const useStore = () => useSyncExternalStore((f) => (listeners.add(f), () 
 export const setDraft = (d: Partial<Draft>) => set({ draft: { ...state.draft, ...d } });
 export const act = (id: string, a: Action) => set({ cases: state.cases.map((c) => (c.id === id ? step(c, a) : c)) });
 export const setPro = (id: string, p: Partial<Pro>) => set({ cases: state.cases.map((c) => (c.id === id ? { ...c, pro: { ...c.pro, ...p } } : c)) });
+/** Starts an order for a land and service already chosen, so the documents come next. */
+export const orderFor = (land: LandRef, service: string) => { setDraft({ land, service, stage: 3 }); location.hash = "order"; };
 export const nextId = () => String(Math.max(1000, ...state.cases.map((c) => +c.id)) + 1);
 export const toggleCompare = (code: string) =>
   set({ compare: state.compare.includes(code) ? state.compare.filter((c) => c !== code) : [...state.compare, code] });
@@ -69,7 +71,7 @@ export function login(phone: string) {
   const { "": guest, ...accounts } = state.accounts;
   const mine = { ...emptyAccount, ...accounts[phone] };
   const saved = [...(guest?.saved ?? []).filter((g) => !mine.saved.some((m) => sameLand(g, m))), ...mine.saved];
-  set({ accounts: { ...accounts, [phone]: { ...mine, saved } }, draft: { ...state.draft, phone, verified: true, stage: 1 } });
+  set({ accounts: { ...accounts, [phone]: { ...mine, saved } }, draft: { ...state.draft, phone, verified: true, stage: Math.max(1, state.draft.stage) } });
 }
 export const logout = () => set({ draft: emptyDraft });
 /** The cases this phone number may see, and the labelled samples. */

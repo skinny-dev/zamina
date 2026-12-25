@@ -52,6 +52,9 @@ export const SERVICES: Service[] = [
 ];
 export const serviceOf = (id: string) => SERVICES.find((s) => s.id === id) ?? SERVICES[0];
 
+/** The service that answers a warning of the first check officially. */
+export const INQUIRY: Record<string, string> = { limit: "use", plan: "use", stream: "setback", power: "setback", road: "setback" };
+
 export const STATUS: Record<Status, { label: string; turn: Role | null; hint: string }> = {
   insufficient: { label: "داده ناکافی", turn: "customer", hint: "زمین با لایه‌های نقشه تطبیق نداشت. زمین را دوباره مشخص کنید." },
   free: { label: "گزارش رایگان آماده است", turn: "customer", hint: "گزارش رایگان در پنل می‌ماند. برای گزارش کارشناسی ادامه دهید." },

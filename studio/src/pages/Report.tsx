@@ -3,7 +3,7 @@ import { BadgeCheck, CircleX, TriangleAlert } from "lucide-react";
 import { en, fa, landTitle, resolveLand, type Village } from "@/land";
 import { serviceOf } from "@/flow";
 import { VERDICT } from "@/pro";
-import { myCases, useStore } from "@/store";
+import { myCases, orderFor, useStore } from "@/store";
 import { ProReport } from "@/pages/Pro";
 import { Checks, date, Facts, Page, PlanBars, Plot, Rows, useAnalysis } from "@/components/land";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -30,7 +30,7 @@ export function Report({ v, id }: { v: Village; id: string }) {
       <Card className="overflow-hidden py-0"><Plot v={v} land={land} wide={2.4} tint="plan" className="rounded-none max-md:aspect-[1.4]!" /></Card>
       {final && part("نظر کارشناس", <p className="leading-7">{c.opinion}</p>, `${c.expert}، با تأیید کارشناس ارشد`)}
       <div className="grid items-start gap-6 md:grid-cols-2">
-        <div className="grid gap-6">{part("بررسی‌ها", <Checks a={a} />)}{Object.keys(land.fac).length > 0 && part("فاصله تا خدمات", <Rows rows={Object.entries(land.fac).map(([k, d]) => [k, `${fa(d)} متر`])} />)}</div>
+        <div className="grid gap-6">{part("بررسی‌ها", <Checks a={a} onAsk={final ? undefined : (s) => orderFor(c.land, s)} />)}{Object.keys(land.fac).length > 0 && part("فاصله تا خدمات", <Rows rows={Object.entries(land.fac).map(([k, d]) => [k, `${fa(d)} متر`])} />)}</div>
         <div className="grid gap-6">
           {part("کاربری در طرح هادی", <PlanBars a={a} />)}
           {part("مشخصات", <Facts l={land} />)}

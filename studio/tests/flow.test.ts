@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import { missing, openRows, samplePro, type Pro } from "../src/pro";
-import { paidAt, reportOf, screened, SERVICES, step, type Action, type Case } from "../src/flow";
+import { INQUIRY, paidAt, reportOf, screened, SERVICES, step, type Action, type Case } from "../src/flow";
 import { crosses, gridPoints, lineDistance, ringArea, toLonLat, toUtm } from "../src/geo";
 
 const start = (service: string): Case => ({ id: "1", service, land: { code: "1" }, phone: "", docs: {}, note: "", status: screened(service, true), log: [] });
@@ -74,4 +74,8 @@ test("unanswered lines of the pro report are listed, and the needed ones block s
   expect(openRows(p).map(([id]) => id)).toContain("debt");
   expect(missing(p)).toEqual([]);
   expect(missing({ ...p, verdict: "", legal: " " })).toEqual(["نتیجه‌ی کلی", "کارشناس حقوقی"]);
+});
+
+test("every warning of the first check leads to a real service", () => {
+  for (const id of Object.values(INQUIRY)) expect(SERVICES.some((s) => s.id === id)).toBe(true);
 });
