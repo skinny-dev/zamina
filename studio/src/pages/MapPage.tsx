@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
 import { ChevronDown, ChevronUp, GitCompareArrows, Layers as LayersIcon, MousePointerClick, PenTool, Trash2, Undo2 } from "lucide-react";
-import { toast } from "sonner";
 import { LandMap, type Layers, type Theme } from "@/LandMap";
 import { analyse, landTitle, num, resolveLand, type Hit, type Land, type Village } from "@/land";
 import { cn } from "@/lib/utils";
@@ -48,7 +47,6 @@ export function MapPage({ v, code }: { v: Village; code: string }) {
   const startDraw = () => { setArea(null); setPoints([]); setDrawing(true); setComparing(false); if (code) location.hash = "map"; };
   const finish = () => { setArea([...points, points[0], points[1]]); setPoints([]); setDrawing(false); setOpen(true); };
   const order = () => { setDraft({ land: area ? { ring: area } : { code }, stage: 1 }); location.hash = "order"; };
-  const compareIt = (c: string) => { const had = compare.includes(c); toggleCompare(c); toast(had ? "از مقایسه حذف شد" : "به مقایسه اضافه شد"); };
   const rows = comparing ? compare.map((c) => resolveLand(v, { code: c })).filter((l): l is Land => !!l).map((l) => ({ l, a: analyse(v, l) })) : [];
   const showCompare = comparing && rows.length > 0;
 
@@ -60,7 +58,7 @@ export function MapPage({ v, code }: { v: Village; code: string }) {
             <ItemTitle><a href={`#p-${l.code}`} onClick={() => setComparing(false)} className="underline-offset-4 hover:underline">{landTitle(l)}</a></ItemTitle>
             <ItemDescription>{num(l.area)} متر، {l.lu}، {a.plan[0] ? `${num(a.plan[0].share * 100)}٪ ${a.plan[0].u} در طرح` : "بدون پهنه در طرح"}</ItemDescription>
           </ItemContent>
-          <ItemActions><Button size="icon" variant="ghost" aria-label={`حذف ${landTitle(l)}`} onClick={() => compareIt(l.code)}><Trash2 /></Button></ItemActions>
+          <ItemActions><Button size="icon" variant="ghost" aria-label={`حذف ${landTitle(l)}`} onClick={() => toggleCompare(l.code)}><Trash2 /></Button></ItemActions>
           <div className="basis-full"><Checks a={a} brief /></div>
         </Item>
       ))}
@@ -92,7 +90,7 @@ export function MapPage({ v, code }: { v: Village; code: string }) {
             {!showCompare && (
               <div className={cn("flex gap-2 border-t p-4 max-md:py-3", !open && "max-md:hidden")}>
                 <Button className="flex-1" onClick={order}>ثبت درخواست</Button>
-                {!land!.drawn && <Button variant="outline" aria-pressed={compare.includes(land!.code)} onClick={() => compareIt(land!.code)}><GitCompareArrows />{compare.includes(land!.code) ? "حذف" : "مقایسه"}</Button>}
+                {!land!.drawn && <Button variant="outline" aria-pressed={compare.includes(land!.code)} onClick={() => toggleCompare(land!.code)}><GitCompareArrows />{compare.includes(land!.code) ? "حذف" : "مقایسه"}</Button>}
               </div>
             )}
           </>

@@ -69,7 +69,7 @@ export function App() {
           ))}
         </nav>
       </div>
-      <Toaster position="bottom-left" mobileOffset={{ bottom: 76 }} toastOptions={{ classNames: { toast: "font-sans!" } }} />
+      <Toaster position="top-center" offset={68} mobileOffset={{ top: 64 }} visibleToasts={1} duration={2500} toastOptions={{ classNames: { toast: "font-sans!" } }} />
     </Direction.Provider>
   );
 }

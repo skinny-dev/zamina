@@ -68,8 +68,8 @@
   body { @apply bg-background text-foreground font-sans antialiased; overflow-x: clip; }
   button:not(:disabled), [role="button"]:not(:disabled) { cursor: pointer; }
   @media (pointer: coarse) {
-    [data-slot="button"], [data-slot="input"], [data-slot="input-group"], [data-slot="tabs-trigger"], [data-slot="toggle-group-item"] { min-height: 2.75rem; }
-    [data-slot="tabs-list"] { height: auto; }
+    [data-slot="button"], [data-slot="input"], [data-slot="input-group"], [data-slot="tabs-trigger"], [data-slot="toggle-group-item"], [data-slot="dropdown-menu-trigger"], [data-slot="dropdown-menu-checkbox-item"], [data-slot="alert-dialog-trigger"] { min-height: 2.75rem; }
+    [data-slot="tabs-list"] { height: auto !important; }
   }
 }
 
