@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import { paidAt, reportOf, screened, SERVICES, step, type Action, type Case } from "../src/flow";
-import { gridPoints, lineDistance, ringArea, toLonLat, toUtm } from "../src/geo";
+import { crosses, gridPoints, lineDistance, ringArea, toLonLat, toUtm } from "../src/geo";
 
 const start = (service: string): Case => ({ id: "1", service, land: { code: "1" }, phone: "", docs: {}, note: "", status: screened(service, true), log: [] });
 const run = (c: Case, ...a: Action[]) => a.reduce((x, y) => step(x, y, 0), c);
@@ -60,4 +60,11 @@ test("local metres land on the online map within a centimetre", () => {
     expect(Math.abs(x - lon)).toBeLessThan(1e-7);
     expect(Math.abs(y - lat)).toBeLessThan(1e-7);
   }
+});
+
+test("a drawn land whose sides cross is noticed", () => {
+  expect(crosses([0, 0, 10, 0, 10, 10, 0, 10])).toBe(false);
+  expect(crosses([0, 0, 10, 10, 10, 0, 0, 10])).toBe(true);
+  expect(crosses([0, 0, 10, 0, 5, 10])).toBe(false);
+  expect(crosses([0, 0, 10, 0, 10, 10, 5, 3, 0, 10])).toBe(false);
 });

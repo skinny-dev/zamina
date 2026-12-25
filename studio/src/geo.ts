@@ -49,6 +49,18 @@ export function lineDistance(a: Ring, b: Ring) {
   return best;
 }
 
+/** Whether two sides of a closed ring cross, so it encloses no single land. The ring's first point is not repeated. */
+export function crosses(r: Ring) {
+  const n = r.length / 2;
+  const at = (i: number) => [r[(i % n) * 2], r[(i % n) * 2 + 1]] as const;
+  for (let i = 0; i < n; i++) for (let j = i + 2; j < n; j++) {
+    if (i === 0 && j === n - 1) continue; // neighbours across the closing corner
+    const [a, b, c, d] = [at(i), at(i + 1), at(j), at(j + 1)];
+    if (cross(...a, ...b, ...c) * cross(...a, ...b, ...d) < 0 && cross(...c, ...d, ...a) * cross(...c, ...d, ...b) < 0) return true;
+  }
+  return false;
+}
+
 /** Points of an even grid that fall inside the ring, about `n` of them. */
 export function gridPoints(r: Ring, n = 500): [number, number][] {
   const [a, b, c, d] = bbox(r);

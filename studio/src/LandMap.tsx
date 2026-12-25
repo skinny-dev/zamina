@@ -3,13 +3,16 @@ import L from "leaflet";
 import type { Poly, Ring } from "./geo";
 import { inPoly } from "./geo";
 import type { Village } from "./land";
+import { Sketch, tapOn, type Drawing, type View } from "./Sketch";
 import { family } from "@/components/land";
 
 export type Theme = "now" | "plan" | "value";
 export type Layers = { limit: boolean; roads: boolean; power: boolean };
+/** Where to look. With a box the whole of it is shown, no closer than usual. */
+export type Focus = { x: number; y: number; box?: readonly [number, number, number, number]; n: number };
 export type MapProps = {
-  v: Village; theme: Theme; layers: Layers; selected: string[]; area: Ring | null; focus: { x: number; y: number; zoom?: number; n: number } | null;
-  drawing: boolean; points: Ring; onPoint: (x: number, y: number) => void; onSelect: (code: string) => void;
+  v: Village; theme: Theme; layers: Layers; selected: string[]; area: Ring | null; focus: Focus | null;
+  drawing: Drawing | null; onSelect: (code: string) => void;
 };
 const pt = (x: number, y: number): L.LatLngTuple => [y, x];
 const ring = (r: Ring) => { const o: L.LatLngTuple[] = []; for (let i = 0; i < r.length; i += 2) o.push(pt(r[i], r[i + 1])); return o; };
@@ -40,21 +43,28 @@ export const VALUE: Record<string, string> = { کم: "v1", متوسط: "v2", ز�
 export function LandMap(p: MapProps) {
   const box = useRef<HTMLDivElement>(null);
   const map = useRef<L.Map>(null);
+  const [view, setView] = useState<View | null>(null);
   const live = useRef(p);
   live.current = p;
   const scheme = useScheme();
 
   useEffect(() => {
     const m = L.map(box.current!, { crs: L.CRS.Simple, preferCanvas: true, zoomControl: false, attributionControl: false, minZoom: -3, maxZoom: 4, zoomSnap: 0.25 });
+    const see: View = {
+      to: (x, y) => { const q = m.latLngToContainerPoint(pt(x, y)); return [q.x, q.y]; },
+      from: (px, py) => { const q = m.containerPointToLatLng([px, py]); return [q.lng, q.lat]; },
+      watch: (f) => { const [on, off] = [() => f(true), () => f(false)]; m.on("zoomanim", on).on("move zoom zoomend resize", off); return () => m.off("zoomanim", on).off("move zoom zoomend resize", off); },
+    };
     L.control.zoom({ position: "bottomleft", zoomInTitle: "نزدیک‌تر", zoomOutTitle: "دورتر" }).addTo(m);
     L.control.scale({ position: "bottomleft", imperial: false }).addTo(m);
     m.fitBounds(L.latLngBounds(p.v.parcels.map((q) => pt(...q.c))));
     m.on("click", (e) => {
       const [x, y] = [e.latlng.lng, e.latlng.lat];
-      if (live.current.drawing) return live.current.onPoint(x, y);
+      if (live.current.drawing) return tapOn(see, live.current.drawing, x, y);
       live.current.onSelect(live.current.v.parcels.find((q) => inPoly(x, y, q.g))?.code ?? "");
     });
     map.current = m;
+    setView(see);
     const ro = new ResizeObserver(() => m.invalidateSize({ pan: false }));
     ro.observe(box.current!);
     return () => {
@@ -86,24 +96,26 @@ export function LandMap(p: MapProps) {
     const chosen = p.v.parcels.filter((x) => p.selected.includes(x.code));
     chosen.forEach((q) => L.polygon(poly(q.g), style).addTo(g));
     if (p.area) L.polygon(ring(p.area), style).addTo(g);
-    if (p.points.length) {
-      L.polyline(ring(p.points), { ...style, fill: false, dashArray: "6 6" }).addTo(g);
-      ring(p.points).forEach((c) => L.circleMarker(c, { ...style, radius: 6, fillOpacity: 1, fillColor: css("card") }).addTo(g));
-    }
     return () => { g.remove(); };
-  }, [p.v, p.selected, p.area, p.points, p.theme, p.layers, scheme]);
+  }, [p.v, p.selected, p.area, p.theme, p.layers, scheme]);
+
+  // Two quick taps are two corners, not a zoom.
+  const drawing = !!p.drawing;
+  useEffect(() => { map.current!.doubleClickZoom[drawing ? "disable" : "enable"](); }, [drawing]);
 
   useEffect(() => {
     if (!p.focus) return;
     const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
     const m = map.current!;
-    const zoom = p.focus.zoom ?? 1.5;
     // On phones the details card covers the lower part of the map.
     const card = document.querySelector<HTMLElement>("[data-cover]");
-    const cover = card && getComputedStyle(card).position === "absolute" ? card.offsetHeight / 2 - 40 : 0;
-    m.setView(m.unproject(m.project(pt(p.focus.x, p.focus.y), zoom).add([0, cover]), zoom), zoom, { animate: !calm });
+    const cover = card && getComputedStyle(card).position === "absolute" ? card.offsetHeight : 0;
+    const top = cover ? 110 : 60; // the controls along the top edge
+    const [a, b, c, d] = p.focus.box ?? [p.focus.x, p.focus.y, p.focus.x, p.focus.y];
+    const zoom = Math.min(1.5, m.getBoundsZoom([pt(a, b), pt(c, d)], false, L.point(80, Math.min(cover + top + 30, m.getSize().y - 50))));
+    m.setView(m.unproject(m.project(pt(p.focus.x, p.focus.y), zoom).add([0, (cover - top) / 2]), zoom), zoom, { animate: !calm });
   }, [p.focus]);
 
   // Leaflet adds its own classes to the inner box, so the changing class stays on the outer one.
-  return <div className={`absolute inset-0 isolate z-0${p.drawing ? " drawing" : ""}`} dir="ltr"><div ref={box} className="h-full" role="application" aria-label="نقشه‌ی زمین‌ها" /></div>;
+  return <div className={`absolute inset-0 isolate z-0${p.drawing ? " drawing" : ""}`} dir="ltr"><div ref={box} className="h-full" role="application" aria-label="نقشه‌ی زمین‌ها" />{view && p.drawing && <Sketch v={p.v} view={view} drawing={p.drawing} />}</div>;
 }

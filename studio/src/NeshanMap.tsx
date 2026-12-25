@@ -4,12 +4,13 @@ import sdk from "@neshan-maps-platform/maplibre-sdk";
 import { css, useScheme, VALUE, type MapProps } from "@/LandMap";
 import { bbox, inPoly, toLonLat, toUtm, type Poly, type Ring } from "@/geo";
 import type { Village } from "@/land";
+import { Sketch, tapOn, type View } from "@/Sketch";
 import { FAMILIES, family } from "@/components/land";
 
 type NeshanMap = InstanceType<typeof sdk.Map>;
 type GeoJSONSource = InstanceType<typeof sdk.GeoJSONSource>;
 type Fill = NonNullable<Extract<Parameters<NeshanMap["addLayer"]>[0], { type: "fill" }>["paint"]>["fill-color"];
-type View = { center: [number, number]; zoom: number };
+type Camera = { center: [number, number]; zoom: number };
 type Shape = GeoJSON.Feature;
 const STYLES = "https://static.neshan.org/sdk/maplibre/styles/";
 /** Neshan's answers for a missing, wrong or used-up key. */
@@ -30,10 +31,11 @@ function frame(v: Village) {
 /** The land layers over Neshan's street map. */
 export default function NeshanMap(p: MapProps & { onFail: () => void }) {
   const box = useRef<HTMLDivElement>(null);
-  const view = useRef<View>(null);
+  const camera = useRef<Camera>(null);
   const live = useRef(p);
   live.current = p;
   const [map, setMap] = useState<NeshanMap | null>(null);
+  const [view, setView] = useState<View | null>(null);
   const [lift, setLift] = useState(0);
   const scheme = useScheme();
   const dark = useMemo(() => (document.documentElement.dataset.theme ?? (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")) === "dark", [scheme]);
@@ -49,7 +51,7 @@ export default function NeshanMap(p: MapProps & { onFail: () => void }) {
     try {
       made = new sdk.Map({
         container: box.current!, style: `${STYLES}${dark ? "dark" : "light"}.json`, apiKey: import.meta.env.VITE_NESHAN_MAP_KEY,
-        ...(view.current ?? { bounds: [f.at(a, b), f.at(c, d)], fitBoundsOptions: { padding: 24 } }),
+        ...(camera.current ?? { bounds: [f.at(a, b), f.at(c, d)], fitBoundsOptions: { padding: 24 } }),
         minZoom: 5, maxZoom: 20.5, dragRotate: false, pitchWithRotate: false, logoPosition: "bottom-right", copyRightPosition: "bottom-right",
         locale: { "NavigationControl.ZoomIn": "نزدیک‌تر", "NavigationControl.ZoomOut": "دورتر", "Map.Title": "نقشه‌ی زمین‌ها" },
       });
@@ -60,6 +62,11 @@ export default function NeshanMap(p: MapProps & { onFail: () => void }) {
     m.touchZoomRotate.disableRotation();
     m.addControl(new sdk.NavigationControl({ showCompass: false }), "bottom-left");
     m.addControl(new sdk.ScaleControl(), "bottom-left");
+    const see: View = {
+      to: (x, y) => { const q = m.project(f.at(x, y)); return [q.x, q.y]; },
+      from: (px, py) => { const q = m.unproject([px, py]); return f.back(q.lng, q.lat); },
+      watch: (call) => { const go = () => call(false); m.on("move", go); m.on("resize", go); return () => { m.off("move", go); m.off("resize", go); }; },
+    };
     m.on("load", () => {
       if (done) return;
       loaded = true;
@@ -71,7 +78,7 @@ export default function NeshanMap(p: MapProps & { onFail: () => void }) {
         now: v.parcels.map((q) => feature(f.poly(q.g), { use: family(q.lu) })), value: v.parcels.map((q) => feature(f.poly(q.g), { use: VALUE[q.val] ?? "public" })),
         plan: v.plan.map((z) => feature(f.poly(z.g), { use: family(z.u) })),
         roads: v.roads.flatMap((r) => r.g).map((r) => feature({ type: "LineString", coordinates: f.line(r) })), power: v.power.flat().map((r) => feature({ type: "LineString", coordinates: f.line(r) })),
-        limit: v.limit.map((g) => feature(f.poly(g))), mine: [], sketch: [],
+        limit: v.limit.map((g) => feature(f.poly(g))), mine: [],
       };
       for (const [id, shapes] of Object.entries(data)) m.addSource(id, { type: "geojson", data: set(shapes) });
       for (const id of ["now", "value", "plan"]) m.addLayer({ id, type: "fill", source: id, layout: { visibility: "none" }, paint: { "fill-color": uses, "fill-opacity": 0.6 } }, under);
@@ -81,23 +88,22 @@ export default function NeshanMap(p: MapProps & { onFail: () => void }) {
       m.addLayer({ id: "limit", type: "line", source: "limit", paint: { "line-color": css("foreground"), "line-width": 2, "line-dasharray": [4, 3] } });
       m.addLayer({ id: "mine", type: "fill", source: "mine", paint: { "fill-color": css("brand"), "fill-opacity": 0.3 } });
       m.addLayer({ id: "mine-line", type: "line", source: "mine", paint: { "line-color": css("brand"), "line-width": 3 } });
-      m.addLayer({ id: "sketch", type: "line", source: "sketch", paint: { "line-color": css("brand"), "line-width": 3, "line-dasharray": [2, 2] } });
-      m.addLayer({ id: "corners", type: "circle", source: "sketch", filter: ["==", ["geometry-type"], "Point"], paint: { "circle-radius": 6, "circle-color": css("card"), "circle-stroke-color": css("brand"), "circle-stroke-width": 3 } });
       setMap(m);
+      setView(see);
     });
     m.on("click", ({ lngLat }) => {
       const [x, y] = f.back(lngLat.lng, lngLat.lat);
-      if (live.current.drawing) return live.current.onPoint(x, y);
+      if (live.current.drawing) return tapOn(see, live.current.drawing, x, y);
       live.current.onSelect(live.current.v.parcels.find((q) => inPoly(x, y, q.g))?.code ?? "");
     });
-    m.on("moveend", () => { const c = m.getCenter(); view.current = { center: [c.lng, c.lat], zoom: m.getZoom() }; });
+    m.on("moveend", () => { const c = m.getCenter(); camera.current = { center: [c.lng, c.lat], zoom: m.getZoom() }; });
     m.on("error", (e) => {
       const { error } = e;
       const status = (error as Error & { status?: number }).status;
       // One lost tile is not a broken map; no style, or a refused key, is.
       if ((!loaded && !("sourceId" in e)) || (status && REFUSED.includes(status))) fail(error.message);
     });
-    return () => { done = true; clearTimeout(wait); setMap(null); m.remove(); };
+    return () => { done = true; clearTimeout(wait); setMap(null); setView(null); m.remove(); };
   }, [dark, f]);
 
   useEffect(() => {
@@ -112,15 +118,19 @@ export default function NeshanMap(p: MapProps & { onFail: () => void }) {
     const put = (id: string, shapes: Shape[]) => void map.getSource<GeoJSONSource>(id)?.setData(set(shapes));
     const chosen = p.v.parcels.filter((x) => p.selected.includes(x.code));
     put("mine", [...chosen.map((q) => feature(f.poly(q.g))), ...(p.area ? [feature(f.poly([p.area]))] : [])]);
-    const corners = f.line(p.points);
-    put("sketch", [...(corners.length > 1 ? [feature({ type: "LineString", coordinates: corners })] : []), ...corners.map((c) => feature({ type: "Point", coordinates: c }))]);
-  }, [map, f, p.v, p.selected, p.area, p.points]);
+  }, [map, f, p.v, p.selected, p.area]);
+
+  // Two quick taps are two corners, not a zoom.
+  const drawing = !!p.drawing;
+  useEffect(() => { map?.doubleClickZoom[drawing ? "disable" : "enable"](); }, [map, drawing]);
 
   useEffect(() => {
     if (!map || !p.focus) return;
     const card = document.querySelector<HTMLElement>("[data-cover]");
     const bottom = card && getComputedStyle(card).position === "absolute" ? card.offsetHeight : 0;
-    map.easeTo({ center: f.at(p.focus.x, p.focus.y), zoom: p.focus.zoom ?? 17.4, padding: { top: 0, right: 0, bottom, left: 0 }, duration: 600 });
+    const [a, b, c, d] = p.focus.box ?? [p.focus.x, p.focus.y, p.focus.x, p.focus.y];
+    const top = Math.min(bottom ? 110 : 60, map.getContainer().clientHeight - bottom - 60); // the controls along the top edge
+    map.fitBounds([f.at(a, b), f.at(c, d)], { maxZoom: 17.4, padding: { top, right: 40, bottom: bottom + 10, left: 40 }, duration: 600 });
   }, [map, f, p.focus]);
 
   // Neshan's logo must stay in view, so its corner rises above whatever lies on it.
@@ -138,5 +148,5 @@ export default function NeshanMap(p: MapProps & { onFail: () => void }) {
   }, [p.selected, p.area, p.drawing, p.theme, p.focus]);
 
   // The library sets its own position on the inner box, so size and changing classes stay on the outer one.
-  return <div className={`neshan absolute inset-0 isolate z-0${dark ? " dark-map" : ""}${p.drawing ? " drawing" : ""}`} dir="ltr" style={{ "--lift": `${lift}px` } as React.CSSProperties}><div ref={box} className="size-full" /></div>;
+  return <div className={`neshan absolute inset-0 isolate z-0${dark ? " dark-map" : ""}${p.drawing ? " drawing" : ""}`} dir="ltr" style={{ "--lift": `${lift}px` } as React.CSSProperties}><div ref={box} className="size-full" />{view && p.drawing && <Sketch v={p.v} view={view} drawing={p.drawing} />}</div>;
 }

@@ -1,11 +1,12 @@
-import { lazy, Suspense, useEffect, useMemo, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { Bookmark, ChevronDown, ChevronUp, GitCompareArrows, Layers as LayersIcon, MousePointerClick, PenTool, Undo2, X } from "lucide-react";
-import { LandMap, type Layers, type Theme } from "@/LandMap";
+import { snap, type Drawing } from "@/Sketch";
+import { LandMap, type Focus, type Layers, type Theme } from "@/LandMap";
 import { toast } from "sonner";
 import { analyse, landTitle, num, resolveLand, type Hit, type Land, type LandRef, type Village } from "@/land";
 import { cn } from "@/lib/utils";
 import { accountOf, sameLand, setDraft, toggleCompare, toggleSaved, useStore } from "@/store";
-import { bbox, ringArea, type Ring } from "@/geo";
+import { bbox, crosses, lineLength, ringArea, type Ring } from "@/geo";
 import { Checks, Facts, FAMILIES, NewDot, PlanBars, SearchBox, useAnalysis } from "@/components/land";
 import { Compare, MOST } from "@/components/compare";
 import { Button } from "@/components/ui/button";
@@ -26,9 +27,10 @@ export function MapPage({ v, code }: { v: Village; code: string }) {
   const { compare } = store;
   const [theme, setTheme] = useState<Theme>("now");
   const [layers, setLayers] = useState<Layers>({ limit: true, roads: false, power: false });
-  const [focus, setFocus] = useState<{ x: number; y: number; zoom?: number; n: number } | null>(null);
+  const [focus, setFocus] = useState<Focus | null>(null);
   const [drawing, setDrawing] = useState(location.hash === "#map-draw");
-  const [points, setPoints] = useState<Ring>([]);
+  const [past, setPast] = useState<Ring[]>([[]]); // every step of the drawing, the last one current
+  const points = past[past.length - 1];
   const [area, setArea] = useState<Ring | null>(null);
   const [open, setOpen] = useState(true);
   const [comparing, setComparing] = useState(false);
@@ -43,9 +45,9 @@ export function MapPage({ v, code }: { v: Village; code: string }) {
   }, []);
   useEffect(() => {
     if (!code) return;
-    setArea(null); setDrawing(false); setPoints([]); setOpen(true); setComparing(false);
+    setArea(null); setDrawing(false); setPast([[]]); setOpen(true); setComparing(false);
     const p = v.parcels.find((q) => q.code === code);
-    if (p) setFocus({ x: p.c[0], y: p.c[1], n: Date.now() });
+    if (p) setFocus({ x: p.c[0], y: p.c[1], box: bbox(p.g[0]), n: Date.now() });
   }, [code, v]);
 
   const rows = useMemo(() => (comparing ? compare.map((c) => resolveLand(v, { code: c })).filter((l): l is Land => !!l).map((l) => ({ l, a: analyse(v, l) })) : []), [v, comparing, compare]);
@@ -59,16 +61,44 @@ export function MapPage({ v, code }: { v: Village; code: string }) {
   };
   const startCompare = () => { add(code); setComparing(true); setOpen(true); };
   const select = (c: string) => { if (!c) return; if (showCompare) return add(c); setArea(null); setComparing(false); location.hash = `p-${c}`; };
-  const pick = (h: Hit) => { if (h.code) select(h.code); if (!h.code || showCompare) setFocus({ x: h.x, y: h.y, n: Date.now() }); };
-  const startDraw = () => { setArea(null); setPoints([]); setDrawing(true); setComparing(false); if (code) location.hash = "map"; };
+  const pick = (h: Hit) => { if (h.code && !drawing) select(h.code); if (!h.code || showCompare || drawing) setFocus({ x: h.x, y: h.y, n: Date.now() }); };
+  const stopDraw = () => { setDrawing(false); setPast([[]]); };
+  const startDraw = (from: Ring = []) => { setArea(null); setPast([from]); setDrawing(true); setComparing(false); if (code) location.hash = "map"; };
+  const crossed = useMemo(() => crosses(points), [points]);
+  const ready = points.length >= 6 && !crossed && ringArea(points) >= 1;
   const finish = () => {
-    const [x1, y1, x2, y2] = bbox(points);
-    setArea([...points, points[0], points[1]]); setPoints([]); setDrawing(false); setOpen(true);
-    setFocus({ x: (x1 + x2) / 2, y: (y1 + y2) / 2, n: Date.now() }); // the details card may have covered it
+    if (!ready) return;
+    const box = bbox(points);
+    setArea([...points, points[0], points[1]]); stopDraw(); setOpen(true);
+    setFocus({ x: (box[0] + box[2]) / 2, y: (box[1] + box[3]) / 2, box, n: Date.now() }); // the details card may have covered it
   };
+  const undo = () => setPast((p) => (p.length > 1 ? p.slice(0, -1) : p));
+  const sketch: Drawing = {
+    points, done: finish, change: (r) => setPast((p) => [...p, r]),
+    tap: (x, y, scale) => setPast((p) => {
+      const now = p[p.length - 1];
+      const s = snap(v, x, y, scale);
+      // The second tap of a double tap lands on the corner the first one made.
+      if (now.length && Math.hypot(now[now.length - 2] - s.x, now[now.length - 1] - s.y) < 8 * scale) return p;
+      return [...p, [...now, s.x, s.y]];
+    }),
+  };
+  const keys = useRef({ undo, finish, stopDraw });
+  keys.current = { undo, finish, stopDraw };
+  useEffect(() => {
+    if (!drawing) return;
+    const press = (e: KeyboardEvent) => {
+      if ((e.target as Element).closest("input, textarea, button, [role=menu]")) return;
+      if (e.key === "Escape") keys.current.stopDraw();
+      else if (e.key === "Enter") keys.current.finish();
+      else if (e.key === "Backspace" || (e.key === "z" && (e.ctrlKey || e.metaKey))) { e.preventDefault(); keys.current.undo(); }
+    };
+    addEventListener("keydown", press);
+    return () => removeEventListener("keydown", press);
+  }, [drawing]);
   const ref: LandRef = area ? { ring: area } : { code };
   const saved = accountOf(store).saved.some((x) => sameLand(x, ref));
-  const order = () => { setDraft({ land: ref, stage: 1 }); location.hash = "order"; };
+  const order = () => { setDraft({ land: ref, stage: store.draft.stage === 2 ? 2 : 1 }); location.hash = "order"; };
 
   const body = showCompare ? (
     <Compare rows={rows} onOpen={() => setComparing(false)} />
@@ -82,7 +112,7 @@ export function MapPage({ v, code }: { v: Village; code: string }) {
   ) : null;
 
   const selected = useMemo(() => (showCompare ? compare : area || !code ? [] : [code]), [showCompare, compare, area, code]);
-  const map = { v, theme, layers, selected, area: showCompare ? null : area, focus, drawing, points, onPoint: (x: number, y: number) => setPoints((p) => [...p, x, y]), onSelect: select };
+  const map = { v, theme, layers, selected, area: showCompare ? null : area, focus, drawing: drawing ? sketch : null, onSelect: select };
 
   return (
     <div className="relative flex h-[calc(100svh-7.25rem-env(safe-area-inset-bottom))] overflow-hidden md:h-[calc(100svh-3.5rem)]">
@@ -103,12 +133,12 @@ export function MapPage({ v, code }: { v: Village; code: string }) {
             {!showCompare && (
               <div className={cn("flex gap-2 border-t p-4 max-md:py-3", !open && "max-md:hidden")}>
                 <Button className="flex-1" onClick={order}>ثبت درخواست</Button>
-                {!land!.drawn && <Button variant="outline" onClick={startCompare}><GitCompareArrows />مقایسه</Button>}
+                {land!.drawn ? <Button variant="outline" onClick={() => startDraw(area!.slice(0, -2))}><PenTool />ویرایش</Button> : <Button variant="outline" onClick={startCompare}><GitCompareArrows />مقایسه</Button>}
               </div>
             )}
           </>
         ) : (
-          <Empty><EmptyHeader><EmptyMedia variant="icon"><MousePointerClick /></EmptyMedia><EmptyTitle>یک زمین انتخاب کنید</EmptyTitle><EmptyDescription>روی نقشه بزنید یا جستجو کنید تا بررسی اولیه‌اش این‌جا باز شود.</EmptyDescription></EmptyHeader></Empty>
+          <Empty><EmptyHeader><EmptyMedia variant="icon">{drawing ? <PenTool /> : <MousePointerClick />}</EmptyMedia><EmptyTitle>{drawing ? "محدوده‌ی زمین را بکشید" : "یک زمین انتخاب کنید"}</EmptyTitle><EmptyDescription>{drawing ? "روی گوشه‌ها به ترتیب بزنید. گوشه‌ها را می‌شود کشید و نقطه‌ی وسط هر ضلع گوشه‌ی تازه می‌سازد. با زدن گوشه‌ی اول، رسم تمام می‌شود." : "روی نقشه بزنید یا جستجو کنید تا بررسی اولیه‌اش این‌جا باز شود."}</EmptyDescription></EmptyHeader></Empty>
         )}
       </aside>
 
@@ -125,16 +155,19 @@ export function MapPage({ v, code }: { v: Village; code: string }) {
               <DropdownMenuTrigger asChild><Button variant="outline" className="dark:bg-background" aria-label="لایه‌ها"><LayersIcon /><span className="max-sm:sr-only">لایه‌ها</span></Button></DropdownMenuTrigger>
               <DropdownMenuContent align="start">{LAYERS.map(([id, t]) => <DropdownMenuCheckboxItem key={id} checked={layers[id]} onSelect={(e) => e.preventDefault()} onCheckedChange={(on) => setLayers({ ...layers, [id]: on })}>{t}</DropdownMenuCheckboxItem>)}</DropdownMenuContent>
             </DropdownMenu>
-            <Button variant={drawing ? "default" : "outline"} className={cn(!drawing && "dark:bg-background")} aria-label="رسم محدوده" onClick={drawing ? () => { setDrawing(false); setPoints([]); } : startDraw}><PenTool /><span className="max-sm:sr-only">{drawing ? "لغو رسم" : "رسم محدوده"}</span><NewDot id="draw" /></Button>
+            <Button variant={drawing ? "default" : "outline"} className={cn(!drawing && "dark:bg-background")} aria-label="رسم محدوده" onClick={() => (drawing ? stopDraw() : startDraw())}><PenTool /><span className="max-sm:sr-only">{drawing ? "لغو رسم" : "رسم محدوده"}</span><NewDot id="draw" /></Button>
             {compare.length > 0 && <Button variant={comparing ? "default" : "outline"} className={cn(!comparing && "dark:bg-background")} onClick={() => { setComparing(!comparing); setOpen(true); }}><GitCompareArrows />مقایسه ({num(compare.length)})<NewDot id="compare" /></Button>}
           </div>
         </div>
 
         {drawing ? (
           <div role="status" data-bottom className="absolute inset-x-3 bottom-3 z-10 mx-auto flex max-w-lg flex-wrap items-center gap-2 rounded-lg border bg-background p-3 shadow-md">
-            <p className="grow text-sm max-sm:basis-full">{points.length < 6 ? "روی گوشه‌های زمین بزنید؛ دست‌کم سه گوشه." : `${num(points.length / 2)} گوشه، ${num(ringArea(points))} متر مربع`}</p>
-            <Button variant="outline" size="sm" className="max-sm:flex-1" disabled={!points.length} onClick={() => setPoints(points.slice(0, -2))}><Undo2 />حذف آخری</Button>
-            <Button size="sm" className="max-sm:flex-1" disabled={points.length < 6} onClick={finish}>پایان رسم</Button>
+            <p className={cn("grow text-sm max-sm:basis-full", crossed && "text-destructive")}>{crossed ? "ضلع‌ها از روی هم رد شده‌اند؛ یکی از گوشه‌ها را جابه‌جا کنید."
+              : !points.length ? "روی گوشه‌ی اول زمین بزنید." : points.length < 6 ? "گوشه‌های بعدی را به ترتیب بزنید."
+              : `${num(ringArea(points))} متر مربع، محیط ${num(lineLength([...points, points[0], points[1]]))} متر`}</p>
+            <Button variant="ghost" size="sm" className="sm:hidden" onClick={stopDraw}>لغو</Button>
+            <Button variant="outline" size="sm" className="max-sm:flex-1" disabled={past.length < 2} onClick={undo}><Undo2 />برگشت</Button>
+            <Button size="sm" className="max-sm:flex-1" disabled={!ready} onClick={finish}>پایان رسم</Button>
           </div>
         ) : (
           <ul data-bottom className={cn("absolute end-16 bottom-3 z-10 flex flex-wrap gap-x-3 gap-y-1 rounded-md border bg-background px-3 py-2 text-xs max-md:start-3", body && "max-md:hidden")}>
