@@ -81,4 +81,21 @@
   .plot .mine { fill: color-mix(in srgb, var(--brand) 28%, transparent); stroke: var(--brand); stroke-width: 3px; stroke-linejoin: round; }
   .plot .bar { fill: none; stroke: var(--foreground); stroke-width: 1.5px; }
   .plot text { fill: var(--foreground); text-anchor: middle; font-weight: 600; }
+
+  .stack .ground { fill: var(--map); } .stack .glass { fill: color-mix(in srgb, var(--card) 78%, transparent); }
+  .stack .side { fill: light-dark(#b9c6ce, #294252); } .stack .shade { fill: light-dark(#0f324b14, #00000066); }
+  .stack .line { fill: none; stroke: var(--edge); stroke-width: 0.7; }
+  .stack .wire { fill: none; stroke: var(--power); stroke-width: 1.4; stroke-dasharray: 3 2.5; }
+  .stack .mine { fill: var(--brand); stroke: light-dark(#a94f12, #ffb27d); stroke-width: 0.8; stroke-linejoin: round; }
+  .stack .wall { fill: color-mix(in srgb, var(--brand) 17%, transparent); }
+  .stack .tag { fill: var(--primary); } .stack text { fill: var(--primary-foreground); text-anchor: middle; font-weight: 600; }
+  .stack .rise { animation: rise 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) backwards; }
+  .art .a-green { fill: var(--u-green); } .art .a-sand { fill: var(--u-home); } .art .a-water { fill: var(--u-water); } .art .a-brand { fill: var(--brand); }
+  .art .a-navy { fill: light-dark(#0f324b, #3b657f); } .art .a-hole { fill: var(--card); }
+  .art .a-card { fill: var(--card); stroke: var(--ring); stroke-width: 1.5; } .art .a-back { fill: var(--u-water); }
+  .art .a-line, .art .a-check, .art .a-white, .art .a-strip { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+  .art .a-line { stroke: var(--ring); stroke-width: 2.5; } .art .a-check { stroke: light-dark(#0f324b, #fff); stroke-width: 5; }
+  .art .a-white { stroke: #fff; stroke-width: 3; } .art .a-strip { stroke: var(--u-water); stroke-width: 7; stroke-linecap: butt; }
 }
+@keyframes rise { from { opacity: 0; transform: translateY(36px); } }
+@media (prefers-reduced-motion: reduce) { .stack .rise { animation: none; } }

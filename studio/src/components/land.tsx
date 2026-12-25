@@ -16,7 +16,7 @@ const FAMILY: [RegExp, string][] = [[/مسکونی/, "home"], [/باغ|زراع�
 export const family = (use: string) => FAMILY.find(([r]) => r.test(use))?.[1] ?? "public";
 export const FAMILIES: Record<string, string> = { home: "مسکونی", green: "باغ، زراعی و سبز", water: "مسیل", shop: "تجاری", public: "عمومی و سایر" };
 
-const path = (g: Poly) => g.map((r) => { let d = ""; for (let i = 0; i < r.length; i += 2) d += `${i ? "L" : "M"}${r[i]} ${-r[i + 1]}`; return d + "Z"; }).join("");
+export const path = (g: Poly) => g.map((r) => { let d = ""; for (let i = 0; i < r.length; i += 2) d += `${i ? "L" : "M"}${r[i]} ${-r[i + 1]}`; return d + "Z"; }).join("");
 
 /** The land drawn to scale among its neighbours. */
 export function Plot({ v, land, pad = 45, wide = 1, tint = "now", scale = true, className }: { v: Village; land: Land; pad?: number; wide?: number; tint?: "plan" | "now"; scale?: boolean; className?: string }) {
