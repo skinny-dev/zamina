@@ -95,7 +95,7 @@ export function MapPage({ v, code }: { v: Village; code: string }) {
           <>
             <div className="flex items-center gap-3 p-4 pb-3">
               <div className="grid gap-0.5"><h1 className="text-lg font-semibold">{showCompare ? "مقایسه‌ی زمین‌ها" : landTitle(land!)}</h1>{!showCompare && <p className="text-sm text-muted-foreground">{num(land!.area)} متر مربع، {land!.nb || v.name}</p>}</div>
-              {!showCompare && <Button size="icon" variant="ghost" className="relative ms-auto" aria-pressed={saved} aria-label={saved ? "حذف از زمین‌های من" : "ذخیره در زمین‌های من"} title={saved ? "حذف از زمین‌های من" : "ذخیره در زمین‌های من"} onClick={() => toggleSaved(ref)}><Bookmark className={cn(saved && "fill-current")} /><span className="absolute end-1 top-1 flex"><NewDot id="save" /></span></Button>}
+              {!showCompare && <Button size="icon" variant="ghost" className="relative ms-auto" aria-pressed={saved} aria-label={saved ? "برداشتن از زمین‌ها" : "ذخیره‌ی زمین"} title={saved ? "برداشتن از زمین‌ها" : "ذخیره‌ی زمین"} onClick={() => toggleSaved(ref)}><Bookmark className={cn(saved && "fill-current")} /><span className="absolute end-1 top-1 flex"><NewDot id="save" /></span></Button>}
               {showCompare && <Button size="sm" variant="ghost" className="ms-auto" onClick={() => setComparing(false)}><X />بستن</Button>}
               <Button size="icon" variant="ghost" className="md:hidden" aria-expanded={open} aria-label={open ? "کوچک کردن" : "باز کردن"} onClick={() => setOpen(!open)}>{open ? <ChevronDown /> : <ChevronUp />}</Button>
             </div>

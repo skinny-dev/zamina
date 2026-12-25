@@ -18,7 +18,7 @@ import { Item, ItemActions, ItemContent, ItemDescription, ItemGroup, ItemMedia, 
 import { Switch } from "@/components/ui/switch";
 
 const SECTIONS: [id: string, href: string, label: string, icon: LucideIcon][] = [
-  ["", "account", "خلاصه", LayoutList], ["cases", "cases", "پرونده‌ها", FolderOpen], ["lands", "account-lands", "زمین‌های من", MapPin], ["reports", "account-reports", "گزارش‌ها", FileText],
+  ["", "account", "خلاصه", LayoutList], ["cases", "cases", "پرونده‌ها", FolderOpen], ["lands", "account-lands", "زمین‌ها", MapPin], ["reports", "account-reports", "گزارش‌ها", FileText],
   ["payments", "account-payments", "پرداخت‌ها", CreditCard], ["docs", "account-docs", "مدارک", Files], ["messages", "account-messages", "پیام‌ها", MessageSquare], ["profile", "account-profile", "پروفایل", UserRound],
 ];
 
@@ -29,12 +29,12 @@ export function Shell({ at, children }: { at: string; children: React.ReactNode 
   const row = useRef<HTMLElement>(null);
   const { verified, phone } = store.draft;
   useEffect(() => { row.current?.querySelector("[aria-current]")?.scrollIntoView({ block: "nearest", inline: "center" }); }, [at, verified]);
-  if (!verified) return <Page title="حساب من" text="پرونده‌ها، زمین‌ها، گزارش‌ها و پرداخت‌هایتان با شماره‌ی موبایل نگه داشته می‌شود."><Login /></Page>;
+  if (!verified) return <Page title="زمینای من" text="پرونده‌ها، زمین‌ها، گزارش‌ها و پرداخت‌هایتان با شماره‌ی موبایل نگه داشته می‌شود."><Login /></Page>;
   const leave = () => { logout(); location.hash = "home"; toast("از حساب خارج شدید"); };
   return (
     <div className="mx-auto grid w-full max-w-7xl gap-6 px-4 py-6 md:px-6 lg:grid-cols-[13rem_minmax(0,1fr)] lg:gap-10 lg:py-10">
       <aside className="min-w-0 lg:sticky lg:top-24 lg:self-start">
-        <div className="mb-4 hidden px-3 lg:grid"><span className="truncate font-semibold">{accountOf(store).name || "حساب من"}</span><span className="text-sm text-muted-foreground"><bdi>{fa(phone)}</bdi></span></div>
+        <div className="mb-4 hidden px-3 lg:grid"><span className="truncate font-semibold">{accountOf(store).name || "زمینای من"}</span><span className="text-sm text-muted-foreground"><bdi>{fa(phone)}</bdi></span></div>
         <nav ref={row} aria-label="بخش‌های حساب" className="-mx-4 flex gap-1 overflow-x-auto px-4 [scrollbar-width:none] md:-mx-6 md:px-6 lg:mx-0 lg:grid lg:px-0">
           {SECTIONS.map(([id, href, label, Icon]) => (
             <Button key={href} asChild size="sm" variant="ghost" className={cn("shrink-0 text-muted-foreground lg:h-9 lg:justify-start", at === id && "bg-accent text-foreground")}>
@@ -83,7 +83,7 @@ function Summary({ v }: { v: Village }) {
   const running = cases.filter((c) => !["customer", null].includes(STATUS[c.status].turn));
   const messages = messagesOf(store).slice(0, 4);
   return (
-    <Page title={name ? `سلام ${name}` : "حساب من"} text={waiting.length ? `${num(waiting.length)} پرونده منتظر شماست.` : "کاری منتظر شما نیست."} action={!name && <Button asChild size="sm" variant="outline"><a href="#account-profile">نوشتن نام</a></Button>}>
+    <Page title={name ? `سلام ${name}` : "زمینای من"} text={waiting.length ? `${num(waiting.length)} پرونده منتظر شماست.` : "کاری منتظر شما نیست."} action={!name && <Button asChild size="sm" variant="outline"><a href="#account-profile">نوشتن نام</a></Button>}>
       {waiting.length > 0 && <section className="grid gap-3"><h2 className="font-semibold">نوبت شماست</h2>
         <List>{waiting.map((c) => <Line key={c.id} v={v} c={c} href={`#case-${c.id}`} title={STATUS[c.status].label} text={`${serviceOf(c.service).name}، ${nameOf(v, c)}`} />)}</List></section>}
       <div className="grid items-start gap-6 xl:grid-cols-2">
@@ -109,7 +109,7 @@ function Lands({ v }: { v: Village }) {
     return refs.flatMap((ref) => { const land = resolveLand(v, ref); return land ? [{ ref, land, flags: analyse(v, land).checks.filter((x) => x.tone !== "ok").length }] : []; });
   }, [v, saved, store.cases, store.draft.phone]);
   return (
-    <Page title="زمین‌های من" text="زمین‌هایی که ذخیره کرده‌اید یا برایشان پرونده دارید." action={<Button asChild size="sm" variant="outline"><a href="#map"><MapPin />پیدا کردن زمین</a></Button>}>
+    <Page title="زمین‌ها" text="زمین‌هایی که ذخیره کرده‌اید یا برایشان پرونده دارید." action={<Button asChild size="sm" variant="outline"><a href="#map"><MapPin />پیدا کردن زمین</a></Button>}>
       {!rows.length && <None icon={Bookmark} title="هنوز زمینی ندارید" text="زمینی را روی نقشه باز کنید و نشان ذخیره را بزنید."><Button asChild><a href="#map">رفتن به نقشه</a></Button></None>}
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">{rows.map(({ ref, land, flags }) => {
         const own = cases.filter((c) => sameLand(c.land, ref));

@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { BadgeCheck, House, LayoutDashboard, Map as MapIcon, Plus, UserRound } from "lucide-react";
 import { Direction } from "radix-ui";
 import type { Village } from "@/land";
-import { accountOf, unread, useStore } from "@/store";
+import { unread, useStore } from "@/store";
 import { cn } from "@/lib/utils";
 import { Count, NewDot, Page } from "@/components/land";
 import { Button } from "@/components/ui/button";
@@ -15,7 +15,7 @@ import { AccountPage, Shell } from "@/pages/Account";
 import { Report, Verify } from "@/pages/Report";
 import { Desk } from "@/pages/Desk";
 
-const NAV = [["home", "خانه", House], ["map", "نقشه", MapIcon], ["account", "حساب من", UserRound], ["verify", "استعلام", BadgeCheck], ["desk", "میز کار", LayoutDashboard]] as const;
+const NAV = [["home", "خانه", House], ["map", "نقشه", MapIcon], ["account", "زمینای من", UserRound], ["verify", "استعلام", BadgeCheck], ["desk", "میز کار", LayoutDashboard]] as const;
 const read = () => location.hash.slice(1) || "home";
 
 export function App() {
@@ -51,7 +51,7 @@ export function App() {
               ))}
             </nav>
             <Button asChild size="sm" variant="ghost" className={cn("ms-auto max-md:hidden", tab === "account" && "bg-accent")}>
-              <a href="#account" aria-current={tab === "account" ? "page" : undefined}><UserRound /><span className="max-w-40 truncate">{store.draft.verified ? accountOf(store).name || "حساب من" : "ورود"}</span><Count n={news} /><NewDot id="account" /></a>
+              <a href="#account" aria-current={tab === "account" ? "page" : undefined}><UserRound />{store.draft.verified ? "زمینای من" : "ورود"}<Count n={news} /><NewDot id="account" /></a>
             </Button>
             <Button asChild size="sm" className="max-md:ms-auto md:-ms-4"><a href="#order"><Plus />ثبت زمین</a></Button>
           </div>
