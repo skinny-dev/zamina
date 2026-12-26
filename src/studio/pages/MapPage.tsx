@@ -1,7 +1,9 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
-import { Bookmark, ChevronDown, ChevronUp, GitCompareArrows, Layers as LayersIcon, LoaderCircle, LocateFixed, MousePointerClick, PenTool, Undo2, X } from "lucide-react";
+import { Bookmark, ChevronDown, ChevronUp, GitCompareArrows, Layers as LayersIcon, LoaderCircle, LocateFixed, Minus, PenTool, Plus, Undo2, X } from "lucide-react";
 import { snap, type Drawing } from "@/studio/Sketch";
 import { LandMap, type Focus, type Layers, type Theme } from "@/studio/LandMap";
+import type { Tip } from "@/studio/Callout";
+import { Picker, PickSteps } from "@/studio/components/picker";
 import { toast } from "sonner";
 import { analyse, landTitle, num, resolveLand, toLocal, type Hit, type Land, type LandRef, type Village } from "@/studio/land";
 import { cn } from "@/studio/lib/utils";
@@ -10,10 +12,8 @@ import { bbox, crosses, inPoly, lineLength, ringArea, type Ring } from "@/studio
 import { Checks, Facts, FAMILIES, NewDot, PlanBars, SearchBox, STREETS, useAnalysis } from "@/studio/components/land";
 import { Compare, MOST } from "@/studio/components/compare";
 import { Button } from "@/studio/components/ui/button";
-import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuTrigger } from "@/studio/components/ui/dropdown-menu";
-import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/studio/components/ui/empty";
+import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/studio/components/ui/dropdown-menu";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/studio/components/ui/tabs";
-import { ToggleGroup, ToggleGroupItem } from "@/studio/components/ui/toggle-group";
 
 /** Neshan's street map lies under the land layers when its key is set; otherwise the land layers stand alone. */
 const NeshanMap = STREETS ? lazy(() => import("@/studio/NeshanMap")) : null;
@@ -21,6 +21,9 @@ const NeshanMap = STREETS ? lazy(() => import("@/studio/NeshanMap")) : null;
 const THEMES: [Theme, string][] = [["now", "وضع موجود"], ["plan", "طرح هادی"], ["value", "ارزش"]];
 const LAYERS: [keyof Layers, string][] = [["limit", "محدوده‌ی روستا"], ["roads", "معابر"], ["power", "خط برق"]];
 const VALUES = [["v1", "کم"], ["v2", "متوسط"], ["v3", "زیاد"]];
+
+/** The "new" mark on the corner of an icon button. */
+const Dot = ({ id }: { id: string }) => <span className="absolute end-1 top-1 flex"><NewDot id={id} /></span>;
 
 export function MapPage({ v, code }: { v: Village; code: string }) {
   const store = useStore();
@@ -62,6 +65,7 @@ export function MapPage({ v, code }: { v: Village; code: string }) {
   const startCompare = () => { add(code); setComparing(true); setOpen(true); };
   const select = (c: string) => { if (!c) return; if (showCompare) return add(c); setArea(null); setComparing(false); location.hash = `p-${c}`; };
   const pick = (h: Hit) => { if (h.code && !drawing) select(h.code); if (!h.code || showCompare || drawing) setFocus({ x: h.x, y: h.y, n: Date.now() }); };
+  const [zoom, setZoom] = useState<{ by: 1 | -1 } | null>(null);
   const [finding, setFinding] = useState(false);
   const here = () => {
     setFinding(true);
@@ -129,24 +133,35 @@ export function MapPage({ v, code }: { v: Village; code: string }) {
   ) : null;
 
   const selected = useMemo(() => (showCompare ? compare : area || !code ? [] : [code]), [showCompare, compare, area, code]);
-  const map = { v, theme, layers, selected, area: showCompare ? null : area, focus, drawing: drawing ? sketch : null, onSelect: select };
+  const clear = () => { setArea(null); setComparing(false); if (code) location.hash = "map"; };
+  const drop = <Button size="sm" variant="outline" onClick={clear}><X />برداشتن انتخاب</Button>;
+  const tip = useMemo<Tip | null>(() => {
+    if (!land || showCompare || drawing) return null;
+    // The bubble stands on the land's northernmost corner.
+    const ring = land.g[0];
+    let top = 0;
+    for (let i = 2; i < ring.length; i += 2) if (ring[i + 1] > ring[top + 1]) top = i;
+    return { x: ring[top], y: ring[top + 1], body: <div className="grid gap-2"><div className="grid gap-0.5"><p className="flex items-center gap-1.5 text-sm font-semibold">{landTitle(land)}<NewDot id="pick" /></p><p className="text-xs leading-5 text-muted-foreground">{num(land.area)} متر مربع. بررسی رایگانش کنار نقشه است.</p></div>{drop}</div> };
+  }, [land, showCompare, drawing, code]);
+  const legend = (theme === "value" ? VALUES : Object.entries(FAMILIES).map(([k, t]) => [`u-${k}`, t])).map(([k, t]) => <li key={k} className="flex items-center gap-1.5"><i className="size-3 rounded-xs" style={{ background: `var(--${k})` }} />{t}</li>);
+  const map = { tip, zoom, v, theme, layers, selected, area: showCompare ? null : area, focus, drawing: drawing ? sketch : null, onSelect: select };
 
   return (
     <div className="relative flex h-[calc(100svh-7.25rem-env(safe-area-inset-bottom))] overflow-hidden md:h-[calc(100svh-3.5rem)]">
-      <aside data-cover={body ? "" : undefined} className={cn(
+      <aside data-cover={drawing ? undefined : ""} className={cn(
         "z-10 flex flex-col bg-background max-md:absolute max-md:inset-x-0 max-md:bottom-0 max-md:rounded-t-xl max-md:border-t max-md:shadow-lg md:w-80 md:shrink-0 md:border-e lg:w-96",
-        !body && "max-md:hidden", open ? "max-md:max-h-[58%]" : "",
+        drawing && "max-md:hidden", open ? "max-md:max-h-[58%]" : "",
       )}>
-        <div className="hidden border-b p-4 md:block"><SearchBox v={v} streets={neshan} id="map-search" onPick={pick} hint="قطعه، خیابان، مختصات" /></div>
+        {!showCompare && <PickSteps now={body ? 1 : 0} />}
         {body ? (
           <>
             <div className="flex items-center gap-3 p-4 pb-3">
               <div className="grid gap-0.5"><h1 className="text-lg font-semibold">{showCompare ? "مقایسه‌ی زمین‌ها" : landTitle(land!)}</h1>{!showCompare && <p className="text-sm text-muted-foreground">{num(land!.area)} متر مربع، {land!.nb || v.name}</p>}</div>
-              {!showCompare && <Button size="icon" variant="ghost" className="relative ms-auto" aria-pressed={saved} aria-label={saved ? "برداشتن از زمین‌ها" : "ذخیره‌ی زمین"} title={saved ? "برداشتن از زمین‌ها" : "ذخیره‌ی زمین"} onClick={() => toggleSaved(ref)}><Bookmark className={cn(saved && "fill-current")} /><span className="absolute end-1 top-1 flex"><NewDot id="save" /></span></Button>}
+              {!showCompare && <Button size="icon" variant="ghost" className="relative ms-auto" aria-pressed={saved} aria-label={saved ? "برداشتن از زمین‌ها" : "ذخیره‌ی زمین"} title={saved ? "برداشتن از زمین‌ها" : "ذخیره‌ی زمین"} onClick={() => toggleSaved(ref)}><Bookmark className={cn(saved && "fill-current")} /><Dot id="save" /></Button>}
               {showCompare && <Button size="sm" variant="ghost" className="ms-auto" onClick={() => setComparing(false)}><X />بستن</Button>}
               <Button size="icon" variant="ghost" className="md:hidden" aria-expanded={open} aria-label={open ? "کوچک کردن" : "باز کردن"} onClick={() => setOpen(!open)}>{open ? <ChevronDown /> : <ChevronUp />}</Button>
             </div>
-            <div className={cn("min-h-0 flex-1 overflow-y-auto px-4 pb-4", !open && "max-md:hidden")}>{body}</div>
+            <div className={cn("min-h-0 flex-1 overflow-y-auto px-4 pb-4", !open && "max-md:hidden")}>{!showCompare && <div className="pb-3 md:hidden">{drop}</div>}{body}</div>
             {!showCompare && (
               <div className={cn("flex gap-2 border-t p-4 max-md:py-3", !open && "max-md:hidden")}>
                 <Button className="flex-1" onClick={order}>ثبت درخواست</Button>
@@ -155,7 +170,7 @@ export function MapPage({ v, code }: { v: Village; code: string }) {
             )}
           </>
         ) : (
-          <Empty><EmptyHeader><EmptyMedia variant="icon">{drawing ? <PenTool /> : <MousePointerClick />}</EmptyMedia><EmptyTitle>{drawing ? "محدوده‌ی زمین را بکشید" : "یک زمین انتخاب کنید"}</EmptyTitle><EmptyDescription>{drawing ? "روی گوشه‌ها به ترتیب بزنید. گوشه‌ها را می‌شود کشید و نقطه‌ی وسط هر ضلع گوشه‌ی تازه می‌سازد. با زدن گوشه‌ی اول، رسم تمام می‌شود." : "روی نقشه بزنید یا جستجو کنید تا بررسی اولیه‌اش این‌جا باز شود."}</EmptyDescription></EmptyHeader></Empty>
+          <Picker drawing={drawing} onDraw={(on) => (on ? startDraw() : stopDraw())} />
         )}
       </aside>
 
@@ -163,22 +178,28 @@ export function MapPage({ v, code }: { v: Village; code: string }) {
         {NeshanMap && neshan ? <Suspense><NeshanMap {...map} onFail={() => { setNeshan(false); toast.error("نقشه‌ی نشان باز نشد؛ لایه‌های زمین بدون آن نشان داده می‌شود"); }} /></Suspense> : <LandMap {...map} />}
 
         <div className="pointer-events-none absolute inset-x-3 top-3 z-10 grid gap-2 *:pointer-events-auto">
-          <SearchBox v={v} streets={neshan} id="map-search-phone" onPick={pick} hint="قطعه، خیابان، مختصات" className="md:hidden" />
-          <div className="flex w-fit max-w-full flex-wrap gap-2">
-            <ToggleGroup type="single" variant="outline" value={theme} onValueChange={(t) => t && setTheme(t as Theme)} aria-label="رنگ نقشه" className="bg-background shadow-xs">
-              {THEMES.map(([id, t]) => <ToggleGroupItem key={id} value={id} className="px-3">{t}</ToggleGroupItem>)}
-            </ToggleGroup>
+          <div className="pointer-events-none! flex items-start gap-2 *:pointer-events-auto">
+            <SearchBox v={v} plain streets={neshan} id="map-search" onPick={pick} hint="قطعه، خیابان، مختصات" className="min-w-0 flex-1 md:max-w-xs" />
             <DropdownMenu>
-              <DropdownMenuTrigger asChild><Button variant="outline" className="dark:bg-background" aria-label="لایه‌ها"><LayersIcon /><span className="max-sm:sr-only">لایه‌ها</span></Button></DropdownMenuTrigger>
-              <DropdownMenuContent align="start">{LAYERS.map(([id, t]) => <DropdownMenuCheckboxItem key={id} checked={layers[id]} onSelect={(e) => e.preventDefault()} onCheckedChange={(on) => setLayers({ ...layers, [id]: on })}>{t}</DropdownMenuCheckboxItem>)}</DropdownMenuContent>
+              <DropdownMenuTrigger asChild><Button size="icon" variant="outline" className="relative ms-auto dark:bg-background" aria-label="لایه‌ها" title="لایه‌ها"><LayersIcon /><Dot id="tools" /></Button></DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-52">
+                <DropdownMenuRadioGroup value={theme} onValueChange={(t) => setTheme(t as Theme)}>{THEMES.map(([id, t]) => <DropdownMenuRadioItem key={id} value={id} onSelect={(e) => e.preventDefault()}>{t}</DropdownMenuRadioItem>)}</DropdownMenuRadioGroup>
+                <DropdownMenuSeparator />
+                {LAYERS.map(([id, t]) => <DropdownMenuCheckboxItem key={id} checked={layers[id]} onSelect={(e) => e.preventDefault()} onCheckedChange={(on) => setLayers({ ...layers, [id]: on })}>{t}</DropdownMenuCheckboxItem>)}
+                <DropdownMenuSeparator />
+                <ul aria-label="راهنمای رنگ‌ها" className="grid gap-1.5 px-2 py-1.5 text-xs">{legend}</ul>
+              </DropdownMenuContent>
             </DropdownMenu>
-            <Button variant={drawing ? "default" : "outline"} className={cn(!drawing && "dark:bg-background")} aria-label="رسم محدوده" onClick={() => (drawing ? stopDraw() : startDraw())}><PenTool /><span className="max-sm:sr-only">{drawing ? "لغو رسم" : "رسم محدوده"}</span><NewDot id="draw" /></Button>
-            {"geolocation" in navigator && !drawing && <Button variant="outline" className="dark:bg-background" aria-label="الان سر زمینم" disabled={finding} onClick={here}>{finding ? <LoaderCircle className="animate-spin" /> : <LocateFixed />}<span className="max-lg:sr-only">الان سر زمینم</span><NewDot id="here" /></Button>}
-            {compare.length > 0 && <Button variant={comparing ? "default" : "outline"} className={cn(!comparing && "dark:bg-background")} onClick={() => { setComparing(!comparing); setOpen(true); }}><GitCompareArrows />مقایسه ({num(compare.length)})<NewDot id="compare" /></Button>}
+            {"geolocation" in navigator && !drawing && <Button size="icon" variant="outline" className="relative dark:bg-background" aria-label="الان سر زمینم" title="الان سر زمینم" disabled={finding} onClick={here}>{finding ? <LoaderCircle className="animate-spin" /> : <LocateFixed />}<Dot id="here" /></Button>}
+            <div role="group" aria-label="بزرگ‌نمایی" className="flex max-md:hidden">
+              <Button size="icon" variant="outline" className="rounded-e-none dark:bg-background" aria-label="نزدیک‌تر" title="نزدیک‌تر" onClick={() => setZoom({ by: 1 })}><Plus /></Button>
+              <Button size="icon" variant="outline" className="rounded-s-none border-s-0 dark:bg-background" aria-label="دورتر" title="دورتر" onClick={() => setZoom({ by: -1 })}><Minus /></Button>
+            </div>
           </div>
+          {compare.length > 0 && !drawing && <Button size="sm" variant={comparing ? "default" : "outline"} className={cn("w-fit", !comparing && "dark:bg-background")} onClick={() => { setComparing(!comparing); setOpen(true); }}><GitCompareArrows />مقایسه ({num(compare.length)})<NewDot id="compare" /></Button>}
         </div>
 
-        {drawing ? (
+        {drawing && (
           <div role="status" data-bottom className="absolute inset-x-3 bottom-3 z-10 mx-auto flex max-w-lg flex-wrap items-center gap-2 rounded-lg border bg-background p-3 shadow-md">
             <p className={cn("grow text-sm max-sm:basis-full", crossed && "text-destructive")}>{crossed ? "ضلع‌ها از روی هم رد شده‌اند؛ یکی از گوشه‌ها را جابه‌جا کنید."
               : !points.length ? "روی گوشه‌ی اول زمین بزنید." : points.length < 6 ? "گوشه‌های بعدی را به ترتیب بزنید."
@@ -187,10 +208,6 @@ export function MapPage({ v, code }: { v: Village; code: string }) {
             <Button variant="outline" size="sm" className="max-sm:flex-1" disabled={past.length < 2} onClick={undo}><Undo2 />برگشت</Button>
             <Button size="sm" className="max-sm:flex-1" disabled={!ready} onClick={finish}>پایان رسم</Button>
           </div>
-        ) : (
-          <ul data-bottom className={cn("absolute end-16 bottom-3 z-10 flex flex-wrap gap-x-3 gap-y-1 rounded-md border bg-background px-3 py-2 text-xs max-md:start-3", body && "max-md:hidden")}>
-            {(theme === "value" ? VALUES : Object.entries(FAMILIES).map(([k, t]) => [`u-${k}`, t])).map(([k, t]) => <li key={k} className="flex items-center gap-1.5"><i className="size-3 rounded-xs" style={{ background: `var(--${k})` }} />{t}</li>)}
-          </ul>
         )}
       </div>
     </div>

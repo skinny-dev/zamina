@@ -5,6 +5,7 @@ import { css, useScheme, VALUE, type MapProps } from "@/studio/LandMap";
 import { bbox, inPoly, toLonLat, toUtm, type Poly, type Ring } from "@/studio/geo";
 import type { Village } from "@/studio/land";
 import { Sketch, tapOn, type View } from "@/studio/Sketch";
+import { Callout } from "@/studio/Callout";
 import { FAMILIES, family } from "@/studio/components/land";
 
 type NeshanMap = InstanceType<typeof sdk.Map>;
@@ -53,14 +54,13 @@ export default function NeshanMap(p: MapProps & { onFail: () => void }) {
         container: box.current!, style: `${STYLES}${dark ? "dark" : "light"}.json`, apiKey: process.env.NEXT_PUBLIC_NESHAN_MAP_KEY!,
         ...(camera.current ?? { bounds: [f.at(a, b), f.at(c, d)], fitBoundsOptions: { padding: 24 } }),
         minZoom: 5, maxZoom: 20.5, dragRotate: false, pitchWithRotate: false, logoPosition: "bottom-right", copyRightPosition: "bottom-right",
-        locale: { "NavigationControl.ZoomIn": "نزدیک‌تر", "NavigationControl.ZoomOut": "دورتر", "Map.Title": "نقشه‌ی زمین‌ها" },
+        locale: { "Map.Title": "نقشه‌ی زمین‌ها" },
       });
     } catch (error) { fail(error); return; } // no WebGL2
     const m = made;
     // A map that never answers is as good as none.
     const wait = setTimeout(() => fail("no answer"), 15000);
     m.touchZoomRotate.disableRotation();
-    m.addControl(new sdk.NavigationControl({ showCompass: false }), "bottom-left");
     m.addControl(new sdk.ScaleControl(), "bottom-left");
     const see: View = {
       to: (x, y) => { const q = m.project(f.at(x, y)); return [q.x, q.y]; },
@@ -120,6 +120,8 @@ export default function NeshanMap(p: MapProps & { onFail: () => void }) {
     put("mine", [...chosen.map((q) => feature(f.poly(q.g))), ...(p.area ? [feature(f.poly([p.area]))] : [])]);
   }, [map, f, p.v, p.selected, p.area]);
 
+  useEffect(() => { if (map && p.zoom) map.easeTo({ zoom: map.getZoom() + p.zoom.by }); }, [map, p.zoom]);
+
   // Two quick taps are two corners, not a zoom.
   const drawing = !!p.drawing;
   useEffect(() => { map?.doubleClickZoom[drawing ? "disable" : "enable"](); }, [map, drawing]);
@@ -129,7 +131,7 @@ export default function NeshanMap(p: MapProps & { onFail: () => void }) {
     const card = document.querySelector<HTMLElement>("[data-cover]");
     const bottom = card && getComputedStyle(card).position === "absolute" ? card.offsetHeight : 0;
     const [a, b, c, d] = p.focus.box ?? [p.focus.x, p.focus.y, p.focus.x, p.focus.y];
-    const top = Math.min(bottom ? 110 : 60, map.getContainer().clientHeight - bottom - 60); // the controls along the top edge
+    const top = Math.min(bottom ? 110 : p.focus.box ? 200 : 60, map.getContainer().clientHeight - bottom - 60); // the controls along the top edge, and the bubble over a chosen land
     map.fitBounds([f.at(a, b), f.at(c, d)], { maxZoom: 17.4, padding: { top, right: 40, bottom: bottom + 10, left: 40 }, duration: 600 });
   }, [map, f, p.focus]);
 
@@ -148,5 +150,5 @@ export default function NeshanMap(p: MapProps & { onFail: () => void }) {
   }, [p.selected, p.area, p.drawing, p.theme, p.focus]);
 
   // The library sets its own position on the inner box, so size and changing classes stay on the outer one.
-  return <div className={`neshan absolute inset-0 isolate z-0${dark ? " dark-map" : ""}${p.drawing ? " drawing" : ""}`} dir="ltr" style={{ "--lift": `${lift}px` } as React.CSSProperties}><div ref={box} className="size-full" />{view && p.drawing && <Sketch v={p.v} view={view} drawing={p.drawing} />}</div>;
+  return <div className={`neshan absolute inset-0 isolate z-0${dark ? " dark-map" : ""}${p.drawing ? " drawing" : ""}`} dir="ltr" style={{ "--lift": `${lift}px` } as React.CSSProperties}><div ref={box} className="size-full" />{view && p.drawing && <Sketch v={p.v} view={view} drawing={p.drawing} />}{view && p.tip && <Callout view={view} tip={p.tip} />}</div>;
 }

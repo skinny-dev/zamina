@@ -119,7 +119,7 @@ function usePlaces(v: Village, text: string, on: boolean): { hits: Hit[]; note: 
   return term && reply?.term === term ? { ...reply, busy: false } : { hits: [], note: "", busy: !!term };
 }
 
-export function SearchBox({ v, onPick, id, hint, streets = STREETS, className }: { v: Village; onPick: (h: Hit) => void; id: string; hint: string; streets?: boolean; className?: string }) {
+export function SearchBox({ v, onPick, id, hint, streets = STREETS, plain = false, className }: { /** Without the button; Enter searches. */ plain?: boolean;  v: Village; onPick: (h: Hit) => void; id: string; hint: string; streets?: boolean; className?: string }) {
   const [text, setText] = useState("");
   const [open, setOpen] = useState(false);
   const [miss, setMiss] = useState(false);
@@ -134,7 +134,7 @@ export function SearchBox({ v, onPick, id, hint, streets = STREETS, className }:
         <InputGroupAddon><Search /></InputGroupAddon>
         <InputGroupInput id={id} aria-label="جستجوی زمین" value={text} placeholder={hint} autoComplete="off" onFocus={() => setOpen(true)} onChange={(e) => { setText(e.target.value); setMiss(false); setOpen(true); }} />
       </InputGroup>
-      <Button type="submit">جستجو</Button>
+      {!plain && <Button type="submit">جستجو</Button>}
       {(open && (hits.length > 0 || places.note) || miss) && (
         <div className="absolute inset-x-0 top-full z-20 mt-2 overflow-hidden rounded-md border bg-popover p-1 text-popover-foreground shadow-md">
           {miss ? <p role="status" className="px-2 py-3 text-sm text-muted-foreground">چیزی پیدا نشد. شماره‌ی قطعه، نام خیابان یا مختصات را امتحان کنید.</p>
