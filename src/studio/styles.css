@@ -1,0 +1,120 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+@custom-variant dark {
+  @media (prefers-color-scheme: dark) { &:where(:root:not([data-theme="light"]) *) { @slot; } }
+  &:where(:root[data-theme="dark"] *) { @slot; }
+}
+
+@font-face { font-family: Vazirmatn; src: url("./fonts/Vazirmatn.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+
+/* shadcn/ui tokens, with Zamina's navy as primary and orange kept for the chosen land and "new" marks. */
+:root {
+  color-scheme: light dark;
+  --radius: 0.625rem;
+  --background: light-dark(#ffffff, #0b1720);
+  --foreground: light-dark(#10212d, #edf1f3);
+  --card: light-dark(#ffffff, #111f2a);
+  --card-foreground: var(--foreground);
+  --popover: var(--card);
+  --popover-foreground: var(--foreground);
+  --primary: light-dark(#0f324b, #e6e1d7);
+  --primary-foreground: light-dark(#ffffff, #0f324b);
+  --secondary: light-dark(#f1f4f6, #1a2c39);
+  --secondary-foreground: var(--foreground);
+  --muted: light-dark(#f4f6f7, #162631);
+  --muted-foreground: light-dark(#5a6b77, #9fb0bb);
+  --accent: light-dark(#eef2f4, #1d303e);
+  --accent-foreground: var(--foreground);
+  --destructive: light-dark(#b3261e, #ff8a7d);
+  --border: light-dark(#dfe5e9, #263a48);
+  --input: light-dark(#d3dbe0, #2f4655);
+  --ring: light-dark(#6f8a9b, #7d97a8);
+  --brand: #dc7328;
+  --ok: light-dark(#1f7a4d, #7fd0a3);
+  --warn: light-dark(#b0560f, #f3a76b);
+  --map: light-dark(#eef1f3, #0e1c26);
+  --edge: light-dark(#ffffff, #0e1c26);
+  --road: light-dark(#8d9aa3, #8397a4);
+  --power: light-dark(#8a4b9a, #cf9bdd);
+  --u-home: light-dark(#e8dcc6, #4d4a40);
+  --u-green: light-dark(#d5e3d2, #28453a);
+  --u-water: light-dark(#abd0e4, #2f6786);
+  --u-shop: light-dark(#eabfae, #7a4c3f);
+  --u-public: light-dark(#d3cfe3, #4b4766);
+  --p0: light-dark(#c3cbd1, #4a5964);
+  --p1: light-dark(#e9c46a, #a8842f);
+  --p2: light-dark(#8ab98a, #4b7f55);
+  --p3: light-dark(#6fa8cf, #3a7199);
+  --p4: light-dark(#e39a86, #a3563f);
+  --p5: light-dark(#ab9ad0, #6d5b9c);
+  --p6: light-dark(#7cc7bd, #2f7d74);
+  --p7: light-dark(#d58bb0, #914a6c);
+  --p8: light-dark(#b0a08a, #75664f);
+  --v1: light-dark(#dbe6ec, #203c4d);
+  --v2: light-dark(#94b6c8, #44718a);
+  --v3: light-dark(#3f7390, #9cc6dc);
+}
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
+
+@theme inline {
+  --font-sans: Vazirmatn, Tahoma, sans-serif;
+  --radius-sm: calc(var(--radius) - 4px); --radius-md: calc(var(--radius) - 2px); --radius-lg: var(--radius); --radius-xl: calc(var(--radius) + 4px);
+  --color-background: var(--background); --color-foreground: var(--foreground);
+  --color-card: var(--card); --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover); --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary); --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary); --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted); --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent); --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive); --color-border: var(--border); --color-input: var(--input); --color-ring: var(--ring);
+  --color-brand: var(--brand); --color-ok: var(--ok); --color-warn: var(--warn); --color-map: var(--map);
+}
+
+@layer base {
+  * { @apply border-border outline-ring/50; }
+  body { @apply bg-background text-foreground font-sans antialiased; overflow-x: clip; }
+  button:not(:disabled), [role="button"]:not(:disabled) { cursor: pointer; }
+  @media (pointer: coarse) {
+    [data-slot="button"], [data-slot="input"], [data-slot="input-group"], [data-slot="tabs-trigger"], [data-slot="toggle-group-item"], [data-slot="dropdown-menu-trigger"], [data-slot="dropdown-menu-checkbox-item"], [data-slot="alert-dialog-trigger"] { min-height: 2.75rem; }
+    [data-slot="tabs-list"] { height: auto !important; }
+  }
+}
+
+@layer components {
+  .u-home { fill: var(--u-home); } .u-green { fill: var(--u-green); } .u-water { fill: var(--u-water); } .u-shop { fill: var(--u-shop); } .u-public { fill: var(--u-public); }
+  .plot path { vector-effect: non-scaling-stroke; }
+  .plot .edge { fill: none; stroke: var(--edge); stroke-width: 1.5px; }
+  .plot .power { fill: none; stroke: var(--power); stroke-width: 1.5px; stroke-dasharray: 2 5; }
+  .plot .mine { fill: color-mix(in srgb, var(--brand) 28%, transparent); stroke: var(--brand); stroke-width: 3px; stroke-linejoin: round; }
+  .plot .bar { fill: none; stroke: var(--foreground); stroke-width: 1.5px; }
+  .plot text { fill: var(--foreground); text-anchor: middle; font-weight: 600; }
+
+  .stack .ground { fill: var(--map); } .stack .glass { fill: color-mix(in srgb, var(--card) 78%, transparent); }
+  .stack .side { fill: light-dark(#b9c6ce, #294252); } .stack .shade { fill: light-dark(#0f324b14, #00000066); }
+  .stack .line { fill: none; stroke: var(--edge); stroke-width: 0.7; }
+  .stack .wire { fill: none; stroke: var(--power); stroke-width: 1.4; stroke-dasharray: 3 2.5; }
+  .stack .mine { fill: var(--brand); stroke: light-dark(#a94f12, #ffb27d); stroke-width: 0.8; stroke-linejoin: round; }
+  .stack .wall { fill: color-mix(in srgb, var(--brand) 17%, transparent); }
+  .stack .tag { fill: var(--primary); } .stack text { fill: var(--primary-foreground); text-anchor: middle; font-weight: 600; }
+  .stack .rise { animation: rise 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) backwards; }
+  .art .a-green { fill: var(--u-green); } .art .a-sand { fill: var(--u-home); } .art .a-water { fill: var(--u-water); } .art .a-brand { fill: var(--brand); }
+  .art .a-navy { fill: light-dark(#0f324b, #3b657f); } .art .a-hole { fill: var(--card); }
+  .art .a-card { fill: var(--card); stroke: var(--ring); stroke-width: 1.5; } .art .a-back { fill: var(--u-water); }
+  .art .a-line, .art .a-check, .art .a-white, .art .a-strip { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+  .art .a-line { stroke: var(--ring); stroke-width: 2.5; } .art .a-check { stroke: light-dark(#0f324b, #fff); stroke-width: 5; }
+  .art .a-white { stroke: #fff; stroke-width: 3; } .art .a-strip { stroke: var(--u-water); stroke-width: 7; stroke-linecap: butt; }
+}
+@keyframes rise { from { opacity: 0; transform: translateY(36px); } }
+@media (prefers-reduced-motion: reduce) { .stack .rise { animation: none; } }
+
+/* The pro report prints on A4 as in Zamina's form: always light, without the app around it. */
+@page { size: A4; margin: 12mm; }
+@media print {
+  :root, :root[data-theme] { color-scheme: light; font-size: 11.5px; }
+  [data-sonner-toaster] { display: none !important; }
+  .plot, .bg-muted { print-color-adjust: exact; }
+  [data-pro], [data-pro] > * { gap: 0.75rem; }
+  [data-pro] > * { padding-block: 0.75rem; }
+}

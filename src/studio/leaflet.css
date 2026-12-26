@@ -1,0 +1,29 @@
+.leaflet-container { background: var(--map); font: inherit; }
+.leaflet-container .leaflet-control-scale-line { color: var(--foreground); background: none; border-color: var(--foreground); text-shadow: none; }
+/* Tiles overlap by a pixel, and Leaflet would add their light up there. */
+.leaflet-container img.leaflet-tile { mix-blend-mode: normal; }
+.drawing .leaflet-container { cursor: crosshair; }
+
+/* The same look on Neshan's map. --lift keeps its logo clear of the panels that lie on the map. */
+.neshan .maplibregl-map { background: var(--map); font: inherit; }
+.neshan .maplibregl-ctrl-bottom-right { bottom: var(--lift); }
+.neshan .maplibregl-ctrl-scale { color: var(--foreground); background: none; border-color: var(--foreground); }
+.neshan.drawing .maplibregl-canvas-container { cursor: crosshair; }
+
+.sketch .shape { fill: color-mix(in srgb, var(--brand) 22%, transparent); }
+.sketch .side { fill: none; stroke: var(--brand); stroke-width: 3; stroke-linejoin: round; }
+.sketch .closing, .sketch .guide { stroke-width: 2; stroke-dasharray: 5 5; }
+.sketch .guide { opacity: 0.7; }
+.sketch.bad .side { stroke: var(--destructive); }
+.sketch.bad .shape { fill: color-mix(in srgb, var(--destructive) 15%, transparent); }
+.sketch .catch { fill: none; stroke: var(--foreground); stroke-width: 2; }
+.sketch .handle { pointer-events: auto; cursor: grab; touch-action: none; }
+.sketch .hit { r: 12px; fill: transparent; }
+.sketch .corner { fill: var(--card); stroke: var(--brand); stroke-width: 3; }
+.sketch .first { fill: var(--brand); stroke: var(--card); }
+.sketch .mid { fill: var(--brand); stroke: var(--card); stroke-width: 1.5; }
+.sketch text { fill: var(--foreground); stroke: var(--card); stroke-width: 4; paint-order: stroke; font-size: 12px; font-weight: 600; text-anchor: middle; dominant-baseline: middle; direction: rtl; user-select: none; }
+@media (pointer: coarse) { .sketch .hit { r: 20px; } }
+
+/* The drawing bar sits where the scale is on narrow screens. */
+@media (max-width: 1023px) { :has(> [data-bottom]) :is(.leaflet-control-scale, .maplibregl-ctrl-scale) { visibility: hidden; } }
