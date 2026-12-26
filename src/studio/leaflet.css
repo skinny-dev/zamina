@@ -1,5 +1,7 @@
 .leaflet-container { background: var(--map); font: inherit; }
 .leaflet-container .leaflet-control-scale-line { color: var(--foreground); background: none; border-color: var(--foreground); text-shadow: none; }
+/* Tiles overlap by a pixel, and Leaflet would add their light up there. */
+.leaflet-container img.leaflet-tile { mix-blend-mode: normal; }
 .drawing .leaflet-container { cursor: crosshair; }
 
 /* The same look on Neshan's map. --lift keeps its logo clear of the panels that lie on the map. */

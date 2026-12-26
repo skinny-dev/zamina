@@ -1,17 +1,11 @@
 import { z } from "zod";
 import { db } from "@/db/client";
-import { ApiError, body, route, signedIn } from "@/lib/api";
+import { admin, ApiError, body, route } from "@/lib/api";
 import { normalizePhone } from "@/lib/phone";
 import { ROLES } from "@/lib/roles";
 import { setActive, setStaff } from "@/lib/staff";
 
 const SELF = "نقش و وضعیت خودتان را مدیر دیگری باید تغییر دهد.";
-
-async function admin() {
-  const user = await signedIn();
-  if (user.role !== "ADMIN") throw new ApiError(403, "این کار فقط با مدیر است.");
-  return user;
-}
 
 /** Adds a colleague or changes a role. */
 export const POST = (request: Request) =>

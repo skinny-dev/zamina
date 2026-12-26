@@ -4,6 +4,7 @@ import type { CaseAction } from "@/lib/cases";
 import type { Role } from "@/lib/roles";
 import type { Case, DocState } from "./flow";
 import type { LandRef } from "./land";
+import type { PlanInfo, PlanShape } from "./plan";
 import type { Pro } from "./pro";
 
 /** A request being filled in. It stays in this browser until it is sent. */
@@ -12,7 +13,7 @@ export type Account = { name: string; email: string; city: string; sms: boolean;
 export type Me = Account & { id: string; phone: string; role: Role };
 export type Staff = { id: string; name: string; phone: string; role: Role; active: boolean };
 /** What the server says about the signed-in person. `local` is a developer's own machine: codes are shown and payment is a demo. */
-export type Session = { me: Me | null; cases: Case[]; staff: Staff[]; local: boolean };
+export type Session = { me: Me | null; cases: Case[]; staff: Staff[]; plans: PlanInfo[]; local: boolean };
 type State = Session & { ready: boolean; offline: boolean; draft: Draft; compare: string[]; /** Lands saved before login. */ guest: LandRef[] };
 
 const KEY = "zamina-2";
@@ -20,7 +21,7 @@ export const emptyDraft: Draft = { stage: 0, service: "buy", land: null, docs: {
 const emptyAccount: Account = { name: "", email: "", city: "", sms: true, saved: [], seen: 0 };
 
 function load(): State {
-  const blank: State = { me: null, cases: [], staff: [], local: false, ready: false, offline: false, draft: emptyDraft, compare: [], guest: [] };
+  const blank: State = { me: null, cases: [], staff: [], plans: [], local: false, ready: false, offline: false, draft: emptyDraft, compare: [], guest: [] };
   try {
     const s = JSON.parse(localStorage.getItem(KEY) ?? "null");
     return { ...blank, draft: { ...emptyDraft, ...s?.draft }, compare: s?.compare ?? [], guest: s?.guest ?? [] };
@@ -77,6 +78,17 @@ export function watch() {
   document.addEventListener("visibilitychange", look);
   addEventListener("pagehide", leave);
   return () => { clearInterval(timer); document.removeEventListener("visibilitychange", look); removeEventListener("pagehide", leave); };
+}
+
+const plans = new Map<string, Promise<PlanShape[]>>();
+/** An added plan's shapes. They never change, so each is fetched once. */
+export function planShapes(id: string): Promise<PlanShape[]> {
+  const kept = plans.get(id);
+  if (kept) return kept;
+  const asked = call<PlanShape[]>(`plans/${id}`);
+  plans.set(id, asked);
+  asked.catch(() => plans.delete(id));
+  return asked;
 }
 
 export const setDraft = (d: Partial<Draft>) => set({ draft: { ...state.draft, ...d } });

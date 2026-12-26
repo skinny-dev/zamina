@@ -42,6 +42,15 @@
   --u-water: light-dark(#abd0e4, #2f6786);
   --u-shop: light-dark(#eabfae, #7a4c3f);
   --u-public: light-dark(#d3cfe3, #4b4766);
+  --p0: light-dark(#c3cbd1, #4a5964);
+  --p1: light-dark(#e9c46a, #a8842f);
+  --p2: light-dark(#8ab98a, #4b7f55);
+  --p3: light-dark(#6fa8cf, #3a7199);
+  --p4: light-dark(#e39a86, #a3563f);
+  --p5: light-dark(#ab9ad0, #6d5b9c);
+  --p6: light-dark(#7cc7bd, #2f7d74);
+  --p7: light-dark(#d58bb0, #914a6c);
+  --p8: light-dark(#b0a08a, #75664f);
   --v1: light-dark(#dbe6ec, #203c4d);
   --v2: light-dark(#94b6c8, #44718a);
   --v3: light-dark(#3f7390, #9cc6dc);

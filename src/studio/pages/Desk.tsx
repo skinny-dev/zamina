@@ -7,6 +7,7 @@ import { serviceOf, STATUS, type Case } from "@/studio/flow";
 import { isPro } from "@/studio/pro";
 import { act, call, refresh, useStore, type Me } from "@/studio/store";
 import { date, NewDot, Page, toman } from "@/studio/components/land";
+import { Plans } from "@/studio/components/plans";
 import { Login } from "@/studio/components/login";
 import { DocLink, StatusBadge, Thumb } from "@/studio/pages/Cases";
 import { Alert, AlertDescription, AlertTitle } from "@/studio/components/ui/alert";
@@ -35,7 +36,7 @@ function waitsFor(c: Case, me: Me) {
 export function Desk({ v }: { v: Village }) {
   const { cases, me } = useStore();
   const linked = location.hash.split("-")[1];
-  const [tab, setTab] = useState(me?.role === "SUPPORT" ? "all" : "queue");
+  const [tab, setTab] = useState(linked === "plans" ? "plans" : me?.role === "SUPPORT" ? "all" : "queue");
   if (!me) return <Page title="میز کار زمینا" text="این بخش برای همکاران زمیناست."><Login /></Page>;
   if (!isStaff(me.role)) return <Page title="این بخش برای همکاران زمیناست"><Button asChild className="w-fit"><a href="#account">زمینای من</a></Button></Page>;
   const queue = cases.filter((c) => waitsFor(c, me)).sort((a, b) => +(b.id === linked) - +(a.id === linked) || a.log.at(-1)!.at - b.log.at(-1)!.at);
@@ -47,6 +48,7 @@ export function Desk({ v }: { v: Village }) {
           {me.role !== "SUPPORT" && <TabsTrigger value="queue" className="px-3">نوبت شما<Badge variant="outline" className="px-1.5">{num(queue.length)}</Badge></TabsTrigger>}
           <TabsTrigger value="all" className="px-3">پرونده‌ها<Badge variant="outline" className="px-1.5">{num(others.length)}</Badge></TabsTrigger>
           {me.role === "ADMIN" && <TabsTrigger value="staff" className="px-3">همکاران<NewDot id="staff" /></TabsTrigger>}
+          {me.role === "ADMIN" && <TabsTrigger value="plans" className="px-3">لایه‌ها<NewDot id="layers" /></TabsTrigger>}
         </TabsList>
         <TabsContent value="queue" className="grid items-start gap-4 lg:grid-cols-2">
           {queue.length === 0 && <Nothing title="کاری منتظر شما نیست" text="پرونده‌ای که نوبت شما شود این‌جا می‌آید." />}
@@ -64,6 +66,7 @@ export function Desk({ v }: { v: Village }) {
           )}
         </TabsContent>
         {me.role === "ADMIN" && <TabsContent value="staff"><Team me={me} /></TabsContent>}
+        {me.role === "ADMIN" && <TabsContent value="plans"><Plans v={v} /></TabsContent>}
       </Tabs>
     </Page>
   );

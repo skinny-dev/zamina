@@ -34,9 +34,15 @@ export async function signedIn(): Promise<User> {
   return user;
 }
 
+export async function admin(): Promise<User> {
+  const user = await signedIn();
+  if (user.role !== "ADMIN") throw new ApiError(403, "این کار فقط با مدیر است.");
+  return user;
+}
+
 const BODY = 1_000_000;
-export async function body<T>(request: Request, shape: z.ZodType<T>): Promise<T> {
+export async function body<T>(request: Request, shape: z.ZodType<T>, most = BODY): Promise<T> {
   const text = await request.text();
-  if (text.length > BODY) throw new ApiError(413, "حجم اطلاعات زیاد است.");
+  if (text.length > most) throw new ApiError(413, "حجم اطلاعات زیاد است.");
   return shape.parse(JSON.parse(text));
 }

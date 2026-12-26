@@ -4,6 +4,8 @@ import sdk from "@neshan-maps-platform/maplibre-sdk";
 import { css, useScheme, VALUE, type MapProps } from "@/studio/LandMap";
 import { bbox, inPoly, toLonLat, toUtm, type Poly, type Ring } from "@/studio/geo";
 import type { Village } from "@/studio/land";
+import { kindsOf } from "@/studio/plan";
+import { SATELLITE } from "@/studio/satellite";
 import { Sketch, tapOn, type View } from "@/studio/Sketch";
 import { Callout } from "@/studio/Callout";
 import { FAMILIES, family } from "@/studio/components/land";
@@ -78,9 +80,13 @@ export default function NeshanMap(p: MapProps & { onFail: () => void }) {
         now: v.parcels.map((q) => feature(f.poly(q.g), { use: family(q.lu) })), value: v.parcels.map((q) => feature(f.poly(q.g), { use: VALUE[q.val] ?? "public" })),
         plan: v.plan.map((z) => feature(f.poly(z.g), { use: family(z.u) })),
         roads: v.roads.flatMap((r) => r.g).map((r) => feature({ type: "LineString", coordinates: f.line(r) })), power: v.power.flat().map((r) => feature({ type: "LineString", coordinates: f.line(r) })),
-        limit: v.limit.map((g) => feature(f.poly(g))), mine: [],
+        limit: v.limit.map((g) => feature(f.poly(g))), added: [], mine: [],
       };
       for (const [id, shapes] of Object.entries(data)) m.addSource(id, { type: "geojson", data: set(shapes) });
+      m.addSource("satellite", { type: "raster", tiles: [SATELLITE.url], tileSize: 256, maxzoom: SATELLITE.closest });
+      m.addLayer({ id: "satellite", type: "raster", source: "satellite", layout: { visibility: "none" } }, under);
+      m.addLayer({ id: "added", type: "fill", source: "added", filter: ["==", ["geometry-type"], "Polygon"], paint: { "fill-color": ["get", "colour"], "fill-opacity": 0.6 } }, under);
+      m.addLayer({ id: "added-line", type: "line", source: "added", filter: ["==", ["geometry-type"], "LineString"], paint: { "line-color": ["get", "colour"], "line-width": 3 } }, under);
       for (const id of ["now", "value", "plan"]) m.addLayer({ id, type: "fill", source: id, layout: { visibility: "none" }, paint: { "fill-color": uses, "fill-opacity": 0.6 } }, under);
       m.addLayer({ id: "edges", type: "line", source: "now", paint: { "line-color": css("muted-foreground"), "line-width": 0.8, "line-opacity": 0.7 } }, under);
       m.addLayer({ id: "roads", type: "line", source: "roads", paint: { "line-color": css("road"), "line-width": 2.5 } }, under);
@@ -97,7 +103,10 @@ export default function NeshanMap(p: MapProps & { onFail: () => void }) {
       live.current.onSelect(live.current.v.parcels.find((q) => inPoly(x, y, q.g))?.code ?? "");
     });
     m.on("moveend", () => { const c = m.getCenter(); camera.current = { center: [c.lng, c.lat], zoom: m.getZoom() }; });
+    let seen = false;
+    m.on("sourcedata", (e) => { if (e.sourceId === "satellite" && "tile" in e && e.tile) seen = true; });
     m.on("error", (e) => {
+      if ("sourceId" in e && e.sourceId === "satellite") { if (!seen) live.current.onLost(); return; } // not Neshan's
       const { error } = e;
       const status = (error as Error & { status?: number }).status;
       // One lost tile is not a broken map; no style, or a refused key, is.
@@ -109,9 +118,19 @@ export default function NeshanMap(p: MapProps & { onFail: () => void }) {
   useEffect(() => {
     if (!map) return;
     const show = (id: string, on: boolean) => map.setLayoutProperty(id, "visibility", on ? "visible" : "none");
-    for (const id of ["now", "value", "plan"]) show(id, id === p.theme);
+    const photo = p.theme === "satellite";
+    for (const id of ["now", "value", "plan", "satellite"]) show(id, id === p.theme);
+    map.setPaintProperty("edges", "line-color", photo ? "#fff" : css("muted-foreground"));
+    map.setPaintProperty("limit", "line-color", photo ? "#fff" : css("foreground"));
     for (const id of ["limit", "roads", "power"] as const) show(id, p.layers[id]);
   }, [map, p.theme, p.layers]);
+
+  useEffect(() => {
+    if (!map) return;
+    const kinds = kindsOf(p.plan ?? []);
+    const colours = new Map([...kinds].map(([u, name]) => [u, css(name)]));
+    map.getSource<GeoJSONSource>("added")?.setData(set((p.plan ?? []).map((s) => feature(s.line ? { type: "LineString", coordinates: f.line(s.g[0]) } : f.poly(s.g), { colour: colours.get(s.u)! }))));
+  }, [map, f, p.plan]);
 
   useEffect(() => {
     if (!map) return;

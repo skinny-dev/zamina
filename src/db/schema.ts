@@ -3,6 +3,7 @@ import { bigint, boolean, check, index, integer, jsonb, pgEnum, pgTable, text, t
 import { ROLES } from "../lib/roles";
 import type { DocState, Status } from "../studio/flow";
 import type { LandRef } from "../studio/land";
+import type { PlanShape } from "../studio/plan";
 import type { Pro } from "../studio/pro";
 
 export const roleEnum = pgEnum("role", ROLES);
@@ -113,6 +114,15 @@ export const files = pgTable(
   },
   (t) => [index("files_owner").on(t.ownerId), index("files_case").on(t.caseId)],
 );
+
+/** A plan the team added to the map's layers. */
+export const plans = pgTable("plans", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  name: text("name").notNull(),
+  shapes: jsonb("shapes").$type<PlanShape[]>().notNull(),
+  createdBy: uuid("created_by").references(() => users.id),
+  createdAt: at("created_at").notNull().defaultNow(),
+});
 
 export type User = typeof users.$inferSelect;
 export type CaseRow = typeof cases.$inferSelect;

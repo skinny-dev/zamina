@@ -7,18 +7,20 @@ import { Picker, PickSteps } from "@/studio/components/picker";
 import { toast } from "sonner";
 import { analyse, landTitle, num, resolveLand, toLocal, type Hit, type Land, type LandRef, type Village } from "@/studio/land";
 import { cn } from "@/studio/lib/utils";
-import { accountOf, orderFor, sameLand, setDraft, toggleCompare, toggleSaved, useStore } from "@/studio/store";
+import { accountOf, orderFor, planShapes, sameLand, setDraft, toggleCompare, toggleSaved, useStore } from "@/studio/store";
+import { legendOf, type PlanShape } from "@/studio/plan";
+import { SATELLITE } from "@/studio/satellite";
 import { bbox, crosses, inPoly, lineLength, ringArea, type Ring } from "@/studio/geo";
 import { Checks, Facts, FAMILIES, NewDot, PlanBars, SearchBox, STREETS, useAnalysis } from "@/studio/components/land";
 import { Compare, MOST } from "@/studio/components/compare";
 import { Button } from "@/studio/components/ui/button";
-import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/studio/components/ui/dropdown-menu";
+import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuItem, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/studio/components/ui/dropdown-menu";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/studio/components/ui/tabs";
 
 /** Neshan's street map lies under the land layers when its key is set; otherwise the land layers stand alone. */
 const NeshanMap = STREETS ? lazy(() => import("@/studio/NeshanMap")) : null;
 
-const THEMES: [Theme, string][] = [["now", "وضع موجود"], ["plan", "طرح هادی"], ["value", "ارزش"]];
+const THEMES: [Theme, string][] = [["now", "استاندارد"], ["satellite", "ماهواره"], ["plan", "طرح هادی"], ["value", "ارزش"]];
 const LAYERS: [keyof Layers, string][] = [["limit", "محدوده‌ی روستا"], ["roads", "معابر"], ["power", "خط برق"]];
 const VALUES = [["v1", "کم"], ["v2", "متوسط"], ["v3", "زیاد"]];
 
@@ -27,8 +29,19 @@ const Dot = ({ id }: { id: string }) => <span className="absolute end-1 top-1 fl
 
 export function MapPage({ v, code }: { v: Village; code: string }) {
   const store = useStore();
-  const { compare } = store;
+  const { compare, plans, me } = store;
   const [theme, setTheme] = useState<Theme>("now");
+  const [plan, setPlan] = useState<PlanShape[] | null>(null);
+  const added = plans.some((x) => x.id === theme);
+  const known = added || THEMES.some(([id]) => id === theme);
+  useEffect(() => {
+    setPlan(null);
+    if (!known) return setTheme("now"); // the plan was removed meanwhile
+    if (!added) return;
+    let on = true;
+    planShapes(theme).then((s) => { if (on) setPlan(s); }, (e: Error) => { if (on) { toast.error(e.message); setTheme("now"); } });
+    return () => { on = false; };
+  }, [theme, added, known]);
   const [layers, setLayers] = useState<Layers>({ limit: true, roads: false, power: false });
   const [focus, setFocus] = useState<Focus | null>(null);
   const [drawing, setDrawing] = useState(location.hash === "#map-draw");
@@ -143,8 +156,9 @@ export function MapPage({ v, code }: { v: Village; code: string }) {
     for (let i = 2; i < ring.length; i += 2) if (ring[i + 1] > ring[top + 1]) top = i;
     return { x: ring[top], y: ring[top + 1], body: <div className="grid gap-2"><div className="grid gap-0.5"><p className="flex items-center gap-1.5 text-sm font-semibold">{landTitle(land)}<NewDot id="pick" /></p><p className="text-xs leading-5 text-muted-foreground">{num(land.area)} متر مربع. بررسی رایگانش کنار نقشه است.</p></div>{drop}</div> };
   }, [land, showCompare, drawing, code]);
-  const legend = (theme === "value" ? VALUES : Object.entries(FAMILIES).map(([k, t]) => [`u-${k}`, t])).map(([k, t]) => <li key={k} className="flex items-center gap-1.5"><i className="size-3 rounded-xs" style={{ background: `var(--${k})` }} />{t}</li>);
-  const map = { tip, zoom, v, theme, layers, selected, area: showCompare ? null : area, focus, drawing: drawing ? sketch : null, onSelect: select };
+  const legend = (theme === "satellite" ? [] : added ? legendOf(plan ?? []) : theme === "value" ? VALUES : Object.entries(FAMILIES).map(([k, t]) => [`u-${k}`, t])).map(([k, t]) => <li key={k} className="flex items-center gap-1.5"><i className="size-3 rounded-xs" style={{ background: `var(--${k})` }} />{t}</li>);
+  const lost = () => void toast.error("عکس ماهواره‌ای باز نشد. اتصال اینترنت را ببینید.", { id: "satellite" });
+  const map = { tip, zoom, v, theme, plan, onLost: lost, layers, selected, area: showCompare ? null : area, focus, drawing: drawing ? sketch : null, onSelect: select };
 
   return (
     <div className="relative flex h-[calc(100svh-7.25rem-env(safe-area-inset-bottom))] overflow-hidden md:h-[calc(100svh-3.5rem)]">
@@ -182,12 +196,12 @@ export function MapPage({ v, code }: { v: Village; code: string }) {
             <SearchBox v={v} plain streets={neshan} id="map-search" onPick={pick} hint="قطعه، خیابان، مختصات" className="min-w-0 flex-1 md:max-w-xs" />
             <DropdownMenu>
               <DropdownMenuTrigger asChild><Button size="icon" variant="outline" className="relative ms-auto dark:bg-background" aria-label="لایه‌ها" title="لایه‌ها"><LayersIcon /><Dot id="tools" /></Button></DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-52">
-                <DropdownMenuRadioGroup value={theme} onValueChange={(t) => setTheme(t as Theme)}>{THEMES.map(([id, t]) => <DropdownMenuRadioItem key={id} value={id} onSelect={(e) => e.preventDefault()}>{t}</DropdownMenuRadioItem>)}</DropdownMenuRadioGroup>
+              <DropdownMenuContent align="end" className="w-56">
+                <DropdownMenuRadioGroup value={theme} onValueChange={(t) => setTheme(t as Theme)}>{[...THEMES, ...plans.map((x): [Theme, string] => [x.id, x.name])].map(([id, t], i) => <DropdownMenuRadioItem key={id} value={id} onSelect={(e) => e.preventDefault()}><span className="truncate">{t}</span>{(id === "satellite" || i >= THEMES.length) && <NewDot id="layers" />}</DropdownMenuRadioItem>)}</DropdownMenuRadioGroup>
+                {me?.role === "ADMIN" && <DropdownMenuItem asChild><a href="#desk-plans"><Plus />افزودن طرح<NewDot id="layers" /></a></DropdownMenuItem>}
                 <DropdownMenuSeparator />
                 {LAYERS.map(([id, t]) => <DropdownMenuCheckboxItem key={id} checked={layers[id]} onSelect={(e) => e.preventDefault()} onCheckedChange={(on) => setLayers({ ...layers, [id]: on })}>{t}</DropdownMenuCheckboxItem>)}
-                <DropdownMenuSeparator />
-                <ul aria-label="راهنمای رنگ‌ها" className="grid gap-1.5 px-2 py-1.5 text-xs">{legend}</ul>
+                {legend.length > 0 && <><DropdownMenuSeparator /><ul aria-label="راهنمای رنگ‌ها" className="grid gap-1.5 px-2 py-1.5 text-xs">{legend}</ul></>}
               </DropdownMenuContent>
             </DropdownMenu>
             {"geolocation" in navigator && !drawing && <Button size="icon" variant="outline" className="relative dark:bg-background" aria-label="الان سر زمینم" title="الان سر زمینم" disabled={finding} onClick={here}>{finding ? <LoaderCircle className="animate-spin" /> : <LocateFixed />}<Dot id="here" /></Button>}
@@ -199,6 +213,7 @@ export function MapPage({ v, code }: { v: Village; code: string }) {
           {compare.length > 0 && !drawing && <Button size="sm" variant={comparing ? "default" : "outline"} className={cn("w-fit", !comparing && "dark:bg-background")} onClick={() => { setComparing(!comparing); setOpen(true); }}><GitCompareArrows />مقایسه ({num(compare.length)})<NewDot id="compare" /></Button>}
         </div>
 
+        {theme === "satellite" && <p dir="ltr" className="pointer-events-none absolute end-3 top-14 z-10 max-w-64 rounded-sm bg-background/85 px-1.5 py-0.5 text-[0.65rem] leading-4 text-muted-foreground">{SATELLITE.credit}</p>}
         {drawing && (
           <div role="status" data-bottom className="absolute inset-x-3 bottom-3 z-10 mx-auto flex max-w-lg flex-wrap items-center gap-2 rounded-lg border bg-background p-3 shadow-md">
             <p className={cn("grow text-sm max-sm:basis-full", crossed && "text-destructive")}>{crossed ? "ضلع‌ها از روی هم رد شده‌اند؛ یکی از گوشه‌ها را جابه‌جا کنید."
