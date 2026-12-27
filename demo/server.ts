@@ -9,11 +9,14 @@ import type { Me, Session, Staff } from "@/studio/store";
 import { TESTERS } from "@/studio/testers";
 
 /**
- * Stands in for the server in the online demo: the same steps from src/studio/flow.ts, kept in this page only.
- * Reloading starts over. The real rules are in src/lib/cases.ts.
+ * Stands in for the server in the online demo: the same steps from src/studio/flow.ts, kept in this browser only.
+ * The real rules are in src/lib/cases.ts.
  */
 type User = Me & { active: boolean };
 type Row = Case & { customerId: string };
+type Kept = { users: User[]; rows: Row[]; plans: { id: string; name: string; shapes: PlanShape[] }[]; files: [string, string][]; me?: string; next: number };
+const KEY = "zamina-demo-1";
+const load = (): Kept | null => { try { return JSON.parse(localStorage.getItem(KEY) ?? "null"); } catch { return null; } };
 class Refusal extends Error {}
 const no = (text: string): never => { throw new Refusal(text); };
 
@@ -24,13 +27,19 @@ const user = (id: string, phone: string, name: string, role: Me["role"]): User =
 export function serve() {
   const real = window.fetch.bind(window);
   const land = real("./data/village.json").then((r) => r.json() as Promise<Village>);
-  const users = TESTERS.map((t, i) => user(`u${i}`, t.phone, t.name, t.role));
+  const kept = load();
+  const users = kept?.users ?? TESTERS.map((t, i) => user(`u${i}`, t.phone, t.name, t.role));
   const expert = users.find((u) => u.role === "EXPERT")!;
-  let rows: Row[] = samples(Date.now()).map(({ expert: has, ...s }, i): Row => ({ ...s, id: String(1001 + i), service: "buy", customerId: "u0", phone: users[0].phone, note: "", role: "خریدار", sample: true, ...(has && { expert: expert.name, expertId: expert.id }) })).reverse();
-  const plans: { id: string; name: string; shapes: PlanShape[] }[] = [];
-  const files = new Map<string, string>();
-  let me: User | null = null;
-  let next = 1001 + rows.length;
+  let rows: Row[] = kept?.rows ?? samples(Date.now()).map(({ expert: has, ...s }, i): Row => ({ ...s, id: String(1001 + i), service: "buy", customerId: "u0", phone: users[0].phone, note: "", role: "خریدار", sample: true, ...(has && { expert: expert.name, expertId: expert.id }) })).reverse();
+  const plans = kept?.plans ?? [];
+  const files = new Map(kept?.files);
+  let me: User | null = users.find((u) => u.id === kept?.me) ?? null;
+  let next = kept?.next ?? 1001 + rows.length;
+  const save = () => {
+    const all: Kept = { users, rows, plans, files: [...files], me: me?.id, next };
+    // A large plan may not fit; the rest is still worth keeping.
+    for (const x of [all, { ...all, plans: [] }]) try { return localStorage.setItem(KEY, JSON.stringify(x)); } catch { /* storage is optional */ }
+  };
 
   const sees = (c: Row, u: User) => c.customerId === u.id || u.role === "ADMIN" || u.role === "SUPPORT" || (u.role === "SENIOR_EXPERT" && !UNPAID.includes(c.status)) || (u.role === "EXPERT" && c.expertId === u.id);
   const show = ({ customerId, ...c }: Row, u: User): Case => {
@@ -133,7 +142,8 @@ export function serve() {
     if (url.pathname === "/data/village.json") return Response.json(await land);
     if (!url.pathname.startsWith("/api/")) return real(input, init);
     const body = typeof init?.body === "string" ? JSON.parse(init.body) : init?.body;
-    try { return Response.json(await answer(url.pathname.slice(5), init?.method ?? "GET", url.searchParams, body)); }
+    const method = init?.method ?? "GET";
+    try { const reply = await answer(url.pathname.slice(5), method, url.searchParams, body); if (method !== "GET") save(); return Response.json(reply); }
     catch (e) { if (!(e instanceof Refusal)) console.error(e); return Response.json({ error: e instanceof Refusal ? e.message : "کاری درست انجام نشد." }, { status: 400 }); }
   };
   // Nothing is stored, so there is no file to open.

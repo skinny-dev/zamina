@@ -13,6 +13,9 @@ import { Field, FieldError, FieldGroup, FieldLabel } from "@/studio/components/u
 import { Input } from "@/studio/components/ui/input";
 import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/studio/components/ui/input-otp";
 
+/** The online demo, which has no server behind it: demo/server.ts. */
+const DEMO = !!process.env.NEXT_PUBLIC_DEMO;
+
 export function Login() {
   const { local } = useStore();
   const [phone, setPhone] = useState("");
@@ -60,7 +63,7 @@ export function Login() {
       </Card>
       {local && !sent && (
         <Card className="gap-4">
-          <CardHeader><CardTitle className="flex items-center gap-2 text-base"><FlaskConical className="size-4" />حساب‌های آزمایشی</CardTitle><CardDescription>فقط روی کامپیوتر خودتان دیده می‌شوند. برای دیدن دو طرف کار، هر نقش را در یک مرورگر یا پنجره‌ی ناشناس باز کنید.</CardDescription></CardHeader>
+          <CardHeader><CardTitle className="flex items-center gap-2 text-base"><FlaskConical className="size-4" />حساب‌های آزمایشی</CardTitle><CardDescription>{DEMO ? "برای دیدن هر طرف کار، از حساب خارج شوید و با نقش دیگر وارد شوید. همه‌چیز فقط در همین مرورگر می‌ماند." : "فقط روی کامپیوتر خودتان دیده می‌شوند. برای دیدن دو طرف کار، هر نقش را در یک مرورگر یا پنجره‌ی ناشناس باز کنید."}</CardDescription></CardHeader>
           <CardContent className="grid grid-cols-2 gap-2">{TESTERS.map((t) => <Button key={t.phone} variant="outline" size="sm" disabled={busy} onClick={() => ask(t.phone, true)}>{ROLE_LABEL[t.role]}</Button>)}</CardContent>
         </Card>
       )}
