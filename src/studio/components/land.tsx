@@ -155,7 +155,7 @@ export function SearchBox({ v, onPick, id, hint, streets = STREETS, plain = fals
 export const Tile = ({ icon: Icon }: { icon: LucideIcon }) => <span className="grid size-12 shrink-0 place-items-center rounded-md bg-tile print:hidden"><Icon className="size-6" /></span>;
 
 export const Page = ({ title, text, icon, action, children, className }: { title: React.ReactNode; icon?: LucideIcon; text?: React.ReactNode; action?: React.ReactNode; children: React.ReactNode; className?: string }) => (
-  <div data-page className={cn("mx-auto grid w-full max-w-6xl grid-cols-[minmax(0,1fr)] gap-6 px-4 py-8 md:px-6 md:py-10", className)}>
+  <div data-page className={cn("mx-auto grid w-full max-w-6xl 2xl:max-w-[88rem] grid-cols-[minmax(0,1fr)] gap-6 px-4 py-8 md:px-6 md:py-10", className)}>
     <div className="flex flex-wrap items-end justify-between gap-4">
       <div className="flex min-w-0 gap-4">{icon && <Tile icon={icon} />}<div className="grid min-w-0 content-center gap-0.5"><h1 className="text-[1.6rem] leading-10 font-bold">{title}</h1>{text && <p className="text-sm leading-6 font-medium text-muted-foreground">{text}</p>}</div></div>
       {action}

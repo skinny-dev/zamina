@@ -37,7 +37,7 @@ export function Desk({ v }: { v: Village }) {
   const { cases, me } = useStore();
   const linked = location.hash.split("-")[1];
   const [tab, setTab] = useState(linked === "plans" ? "plans" : me?.role === "SUPPORT" ? "all" : "queue");
-  if (!me) return <Page icon={Inbox} title="میز کار زمینا" text="این بخش برای همکاران زمیناست."><Login /></Page>;
+  if (!me) return <Page icon={Inbox} title="میز کار زمینا" className="max-w-3xl 2xl:max-w-3xl" text="این بخش برای همکاران زمیناست."><Login /></Page>;
   if (!isStaff(me.role)) return <Page title="این بخش برای همکاران زمیناست"><Button asChild className="w-fit"><a href="#account">زمینای من</a></Button></Page>;
   const queue = cases.filter((c) => waitsFor(c, me)).sort((a, b) => +(b.id === linked) - +(a.id === linked) || a.log.at(-1)!.at - b.log.at(-1)!.at);
   const others = cases.filter((c) => !c.mine);

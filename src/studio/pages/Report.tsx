@@ -58,7 +58,7 @@ export function Verify({ v }: { v: Village }) {
     setBusy(false);
   };
   return (
-    <Page icon={BadgeCheck} title="استعلام گزارش" text="کد رهگیری روی گزارش را بنویسید تا اصالتش را ببینید." className="max-w-xl">
+    <Page icon={BadgeCheck} title="استعلام گزارش" text="کد رهگیری روی گزارش را بنویسید تا اصالتش را ببینید." className="max-w-xl 2xl:max-w-xl">
       <form className="flex gap-2" onSubmit={submit}><Input id="track" aria-label="کد رهگیری" dir="ltr" value={text} placeholder="ZM-1405-1001-ABC123" onChange={(e) => setText(e.target.value)} /><Button type="submit" disabled={busy}>استعلام</Button></form>
       <div role="status">
         {answer && (c && land

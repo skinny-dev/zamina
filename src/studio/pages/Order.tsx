@@ -4,7 +4,6 @@ import { fa, landTitle, num, resolveLand, type Hit, type Village } from "@/studi
 import { ACCEPT, SERVICES, serviceOf } from "@/studio/flow";
 import { CLIENTS } from "@/studio/pro";
 import { send, setDoc, setDraft, upload, useStore } from "@/studio/store";
-import { cn } from "@/studio/lib/utils";
 import { NewDot, Page, Plot, Rows, SearchBox } from "@/studio/components/land";
 import { Login } from "@/studio/components/login";
 import { Rail, type Stop } from "@/studio/components/rail";
@@ -46,9 +45,9 @@ export function Order({ v }: { v: Village }) {
 
   return (
     <Page icon={MapPin} title={<span className="flex items-center gap-1.5">ثبت زمین<NewDot id="order" /></span>} text="ثبت درخواست رایگان است و تا قیمت را تأیید نکنید پرداختی ندارد.">
-      <div className={cn("grid items-start gap-6 lg:gap-12", me && "lg:grid-cols-[minmax(0,1fr)_20rem]")}>
+      <div className={"grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-10 2xl:grid-cols-[minmax(0,1fr)_26rem]"}>
         <Rail stops={stops} now={stage}>
-          {stage === 0 && <div className="*:mx-0"><Login /></div>}
+          {stage === 0 && <Login />}
             {stage === 1 && (
               <>
                 <div>
@@ -58,7 +57,7 @@ export function Order({ v }: { v: Village }) {
                         <FieldLegend variant="label" className="mb-2 text-muted-foreground">{g}</FieldLegend>
                         <div className="grid gap-2 sm:grid-cols-2">
                           {SERVICES.filter((s) => s.group === g).map((s) => (
-                            <FieldLabel key={s.id} htmlFor={`s-${s.id}`}><Field orientation="horizontal" className="p-3!"><FieldContent><FieldTitle>{s.name}</FieldTitle><FieldDescription className="text-xs">{s.sla}</FieldDescription></FieldContent><RadioGroupItem value={s.id} id={`s-${s.id}`} /></Field></FieldLabel>
+                            <FieldLabel key={s.id} htmlFor={`s-${s.id}`} className="last:odd:col-span-full"><Field orientation="horizontal" className="p-3!"><FieldContent><FieldTitle>{s.name}</FieldTitle><FieldDescription className="text-xs">{s.sla}</FieldDescription></FieldContent><RadioGroupItem value={s.id} id={`s-${s.id}`} /></Field></FieldLabel>
                           ))}
                         </div>
                       </FieldSet>
@@ -107,10 +106,10 @@ export function Order({ v }: { v: Village }) {
               </>
             )}
           </Rail>
-          {me && <Card className="gap-4 overflow-hidden pt-0 lg:sticky lg:top-20 max-lg:order-first max-lg:hidden">
-            {land ? <Plot v={v} land={land} wide={1.3} className="rounded-none" /> : <div className="grid aspect-[1.3] place-items-center bg-muted text-sm text-muted-foreground">هنوز زمینی انتخاب نشده</div>}
+          <Card className="gap-4 overflow-hidden pt-0 lg:sticky lg:top-20 max-lg:order-first max-lg:hidden">
+            {land ? <Plot v={v} land={land} wide={1.3} className="rounded-none" /> : <div className="grid h-28 place-items-center bg-muted text-sm text-muted-foreground">هنوز زمینی انتخاب نشده</div>}
             <CardContent><Rows rows={[["زمین", land ? landTitle(land) : "انتخاب نشده"], ["مساحت", land ? `${num(land.area)} متر مربع` : "—"], ["خدمت", service.name], ["زمان", service.sla]]} /></CardContent>
-          </Card>}
+          </Card>
       </div>
     </Page>
   );

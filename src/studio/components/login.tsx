@@ -3,6 +3,7 @@ import { FlaskConical, Info, LoaderCircle } from "lucide-react";
 import { en, fa } from "@/studio/land";
 import { ROLE_LABEL } from "@/lib/roles";
 import { askCode, login, useStore } from "@/studio/store";
+import { cn } from "@/studio/lib/utils";
 import { TESTERS } from "@/studio/testers";
 import { NewDot } from "@/studio/components/land";
 import { Alert, AlertDescription, AlertTitle } from "@/studio/components/ui/alert";
@@ -38,7 +39,7 @@ export function Login() {
   const check = (e: FormEvent) => { e.preventDefault(); if (sent) void run(() => login(sent.phone, en(code)).catch((x) => { setCode(""); throw x; })); };
   const spin = busy && <LoaderCircle className="animate-spin" />;
   return (
-    <div className="mx-auto grid w-full max-w-sm gap-4">
+    <div className="@container"><div className={cn("grid items-start gap-4", local && !sent ? "@2xl:grid-cols-2" : "@2xl:max-w-md")}>
       <Card>
         <CardHeader><CardTitle className="flex items-center gap-1.5">{sent ? "کد ورود را بنویسید" : "ورود با موبایل"}<NewDot id="login" /></CardTitle><CardDescription>{sent ? <>کد به شماره‌ی <bdi>{fa(sent.phone)}</bdi> مربوط است.</> : "خبر قیمت، مدارک و گزارش با همین شماره می‌آید."}</CardDescription></CardHeader>
         <CardContent>
@@ -67,6 +68,6 @@ export function Login() {
           <CardContent className="grid grid-cols-2 gap-2">{TESTERS.map((t) => <Button key={t.phone} variant="outline" size="sm" disabled={busy} onClick={() => ask(t.phone, true)}>{ROLE_LABEL[t.role]}</Button>)}</CardContent>
         </Card>
       )}
-    </div>
+    </div></div>
   );
 }

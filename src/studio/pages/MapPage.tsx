@@ -181,15 +181,15 @@ export function MapPage({ v, code }: { v: Village; code: string }) {
         {body && (
           <div className="flex items-center gap-1 p-4 pb-3 md:hidden">
             <div className="grid flex-1 gap-0.5"><h2 className="text-lg leading-7 font-bold">{showCompare ? "مقایسه‌ی زمین‌ها" : landTitle(land!)}</h2>{!showCompare && <p className="text-sm text-muted-foreground">{num(land!.area)} متر مربع، {land!.known ? land!.nb || v.name : "بیرون از داده‌ی ما"}</p>}</div>
-            {showCompare ? shut : save}
+            {showCompare ? shut : <>{save}<Button size="icon" variant="ghost" aria-label="برداشتن انتخاب" title="برداشتن انتخاب" onClick={clear}><X /></Button></>}
             <Button size="icon" variant="outline" aria-expanded={open} aria-label={open ? "کوچک کردن" : "باز کردن"} onClick={() => setOpen(!open)}>{open ? <ChevronDown /> : <ChevronUp />}</Button>
           </div>
         )}
         <div className={cn("min-h-0 flex-1 overflow-y-auto px-4 pb-4 md:pt-2", !body && "max-md:pt-4", body && !open && "max-md:hidden")}>
-          <div className="mb-5 flex gap-4 max-md:hidden"><Tile icon={showCompare ? GitCompareArrows : MapPin} /><div className="grid gap-0.5"><h1 className="flex items-center gap-1.5 text-xl leading-8 font-bold xl:text-[1.6rem] xl:leading-9">{showCompare ? "مقایسه‌ی زمین‌ها" : "گزارش زمین"}<NewDot id="design" /></h1><p className="text-sm leading-6 font-semibold text-muted-foreground">{showCompare ? "هر ردیف یک ویژگی را برای همه‌ی زمین‌ها نشان می‌دهد." : "زمین را روی نقشه نشان بدهید و در چند قدم گزارشش را بگیرید."}</p></div></div>
+          <div className="mb-5 flex gap-4 max-md:hidden [@media(max-height:30rem)]:hidden"><Tile icon={showCompare ? GitCompareArrows : MapPin} /><div className="grid gap-0.5"><h1 className="flex items-center gap-1.5 text-xl leading-8 font-bold xl:text-[1.6rem] xl:leading-9">{showCompare ? "مقایسه‌ی زمین‌ها" : "گزارش زمین"}<NewDot id="design" /></h1><p className="text-sm leading-6 font-semibold text-muted-foreground">{showCompare ? "هر ردیف یک ویژگی را برای همه‌ی زمین‌ها نشان می‌دهد." : "زمین را روی نقشه نشان بدهید و در چند قدم گزارشش را بگیرید."}</p></div></div>
           {showCompare ? <><div className="mb-3 max-md:hidden">{shut}</div>{body}</> : (
             <Rail sheet stops={stops} now={body ? 1 : 0}>
-              {body ? <><div className="pb-3 md:hidden">{drop}</div>{body}</> : <><h2 className="mb-3 flex items-center gap-1.5 text-lg font-bold md:hidden">زمین را انتخاب کنید<NewDot id="pick" /></h2><Picker drawing={drawing} onDraw={(on) => (on ? startDraw() : stopDraw())} /></>}
+              {body || <><h2 className="mb-3 flex items-center gap-1.5 text-lg font-bold md:hidden">زمین را انتخاب کنید<NewDot id="pick" /></h2><Picker drawing={drawing} onDraw={(on) => (on ? startDraw() : stopDraw())} /></>}
             </Rail>
           )}
         </div>

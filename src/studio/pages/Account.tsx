@@ -31,10 +31,10 @@ export function Shell({ at, children }: { at: string; children: React.ReactNode 
   const verified = !!store.me;
   const phone = store.me?.phone ?? "";
   useEffect(() => { row.current?.querySelector("[aria-current]")?.scrollIntoView({ block: "nearest", inline: "center" }); }, [at, verified]);
-  if (!verified) return <Page icon={UserRound} title="زمینای من" text="پرونده‌ها، زمین‌ها، گزارش‌ها و پرداخت‌هایتان با شماره‌ی موبایل نگه داشته می‌شود."><Login /></Page>;
+  if (!verified) return <Page icon={UserRound} title="زمینای من" className="max-w-3xl 2xl:max-w-3xl" text="پرونده‌ها، زمین‌ها، گزارش‌ها و پرداخت‌هایتان با شماره‌ی موبایل نگه داشته می‌شود."><Login /></Page>;
   const leave = async () => { if (await logout()) { location.hash = "home"; toast("از حساب خارج شدید"); } };
   return (
-    <div className="mx-auto grid w-full max-w-7xl gap-6 px-4 py-6 md:px-6 lg:grid-cols-[13rem_minmax(0,1fr)] lg:gap-10 lg:py-10">
+    <div className="mx-auto grid w-full max-w-7xl 2xl:max-w-[96rem] gap-6 px-4 py-6 md:px-6 lg:grid-cols-[13rem_minmax(0,1fr)] lg:gap-10 lg:py-10">
       <aside className="min-w-0 lg:sticky lg:top-24 lg:self-start">
         <div className="mb-4 hidden px-3 lg:grid"><span className="truncate font-semibold">{accountOf(store).name || "زمینای من"}</span><span className="text-sm text-muted-foreground"><bdi>{fa(phone)}</bdi></span></div>
         <nav ref={row} aria-label="بخش‌های حساب" className="-mx-4 flex gap-1 overflow-x-auto px-4 [scrollbar-width:none] md:-mx-6 md:px-6 lg:mx-0 lg:grid lg:px-0">
@@ -46,7 +46,7 @@ export function Shell({ at, children }: { at: string; children: React.ReactNode 
           <Button size="sm" variant="ghost" className="hidden text-muted-foreground lg:mt-2 lg:flex lg:h-9 lg:justify-start" onClick={leave}><LogOut />خروج</Button>
         </nav>
       </aside>
-      <div className="min-w-0 [&>[data-page]]:max-w-none [&>[data-page]]:p-0">{children}</div>
+      <div className="min-w-0 [&>[data-page]]:max-w-none! [&>[data-page]]:p-0">{children}</div>
     </div>
   );
 }
