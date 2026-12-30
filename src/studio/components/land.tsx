@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useState, type FormEvent, type KeyboardEvent } from "react";
 import { ArrowLeft, CircleAlert, CircleCheck, CircleHelp, MapPin, Navigation, Search, TriangleAlert, type LucideIcon } from "lucide-react";
 import { bbox, type Poly } from "@/studio/geo";
 import { analyse, fa, landTitle, num, search, toLocal, type Analysis, type Hit, type Land, type Village } from "@/studio/land";
@@ -123,27 +123,38 @@ export function SearchBox({ v, onPick, id, hint, streets = STREETS, plain = fals
   const [text, setText] = useState("");
   const [open, setOpen] = useState(false);
   const [miss, setMiss] = useState(false);
+  const [at, setAt] = useState(-1); // the result under the arrow keys
   const places = usePlaces(v, text, streets && open);
   const near = useMemo(() => search(v, text), [v, text]);
   const hits = [...near, ...places.hits];
-  const pick = (h: Hit) => { setOpen(false); setText(h.label); onPick(h); };
-  const submit = (e: FormEvent) => { e.preventDefault(); if (hits[0]) pick(hits[0]); else if (!places.busy) setMiss(true); };
+  const pick = (h: Hit) => { setOpen(false); setAt(-1); setText(h.label); onPick(h); };
+  const submit = (e: FormEvent) => { e.preventDefault(); const h = hits[at] ?? hits[0]; if (h) pick(h); else if (!places.busy) setMiss(true); };
+  const shown = open && !miss && hits.length > 0;
+  const move = (e: KeyboardEvent) => {
+    if (e.key === "Escape" && (open || miss)) { setOpen(false); setMiss(false); setAt(-1); }
+    else if ((e.key === "ArrowDown" || e.key === "ArrowUp") && hits.length) {
+      e.preventDefault(); setOpen(true); setMiss(false);
+      const n = e.key === "ArrowDown" ? (at + 1) % hits.length : at < 1 ? hits.length - 1 : at - 1;
+      setAt(n); document.getElementById(`${id}-${n}`)?.scrollIntoView({ block: "nearest" });
+    }
+  };
   return (
     <form className={cn("relative flex gap-2", className)} role="search" onSubmit={submit} onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setOpen(false); }}>
       <InputGroup className={cn("flex-1", plain && "border-border shadow-lift")}>
         <InputGroupAddon><Search /></InputGroupAddon>
-        <InputGroupInput id={id} aria-label="جستجوی زمین" value={text} placeholder={hint} autoComplete="off" onFocus={() => setOpen(true)} onChange={(e) => { setText(e.target.value); setMiss(false); setOpen(true); }} />
+        <InputGroupInput id={id} aria-label="جستجوی زمین" role="combobox" aria-autocomplete="list" aria-expanded={shown} aria-controls={`${id}-list`} aria-activedescendant={shown && at >= 0 ? `${id}-${at}` : undefined} onKeyDown={move} value={text} placeholder={hint} autoComplete="off" onFocus={() => setOpen(true)} onChange={(e) => { setText(e.target.value); setAt(-1); setMiss(false); setOpen(true); }} />
       </InputGroup>
       {!plain && <Button type="submit" variant="cta">جستجو</Button>}
+      <p role="status" className="sr-only">{shown && text.trim() ? `${num(hits.length)} نتیجه. با کلیدهای بالا و پایین انتخاب کنید.` : ""}</p>
       {(open && (hits.length > 0 || places.note) || miss) && (
         <div className="absolute inset-x-0 top-full z-20 mt-2 overflow-hidden rounded-md border bg-popover p-1 text-popover-foreground shadow-md">
           {miss ? <p role="status" className="px-2 py-3 text-sm text-muted-foreground">چیزی پیدا نشد. شماره‌ی قطعه، نام خیابان یا مختصات را امتحان کنید.</p>
-            : hits.map((h, i) => (
-              <button key={i} type="button" onClick={() => pick(h)} className="flex min-h-10 w-full items-center gap-2 rounded-sm px-2 text-start text-sm outline-none hover:bg-accent focus-visible:bg-accent">
+            : hits.length > 0 && <div role="listbox" id={`${id}-list`} aria-label="نتیجه‌ها">{hits.map((h, i) => (
+              <button key={i} id={`${id}-${i}`} type="button" role="option" aria-selected={i === at} tabIndex={-1} onMouseDown={(e) => e.preventDefault()} onClick={() => pick(h)} className="aria-selected:bg-accent flex min-h-10 w-full items-center gap-2 rounded-sm px-2 text-start text-sm outline-none hover:bg-accent focus-visible:bg-accent">
                 {h.kind === "place" ? <Navigation className="size-4 text-muted-foreground" /> : <MapPin className="size-4 text-muted-foreground" />}
                 <span className="flex shrink-0 items-center gap-1.5 font-medium">{h.label}{h.far && <NewDot id="place" />}</span><span className="ms-auto truncate text-xs text-muted-foreground">{h.hint}</span>
               </button>
-            ))}
+            ))}</div>}
           {!miss && places.note && <p role="status" className="px-2 py-3 text-sm text-muted-foreground">{places.note}</p>}
         </div>
       )}

@@ -15,7 +15,7 @@ export const Picker = ({ drawing, onDraw }: { drawing: boolean; onDraw: (on: boo
         <FieldLabel key={id} htmlFor={`way-${id}`}><Field orientation="horizontal" className="p-3! md:p-4!">
           <Icon className="size-4 shrink-0 md:mt-0.5 md:size-5 md:self-start" />
           <FieldContent><FieldTitle>{title}</FieldTitle><FieldDescription className="text-xs leading-5 max-md:hidden">{text}</FieldDescription></FieldContent>
-          <RadioGroupItem value={id} id={`way-${id}`} />
+          <RadioGroupItem value={id} id={`way-${id}`} aria-label={`${title}: ${text}`} />
         </Field></FieldLabel>
       ))}
     </RadioGroup>

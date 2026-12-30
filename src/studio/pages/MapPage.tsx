@@ -173,6 +173,8 @@ export function MapPage({ v, code }: { v: Village; code: string }) {
 
   return (
     <div className="relative flex h-[calc(100svh-7.25rem-env(safe-area-inset-bottom))] overflow-hidden md:h-svh">
+      <h1 className="sr-only md:hidden">نقشه‌ی زمین</h1>
+      <p role="status" className="sr-only">{land && !drawing && !showCompare ? `${landTitle(land)} انتخاب شد، ${num(land.area)} متر مربع.` : ""}</p>
       <aside data-cover={drawing ? undefined : ""} className={cn(
         "z-10 order-last flex flex-col max-md:absolute max-md:inset-x-0 max-md:bottom-0 max-md:rounded-t-xl max-md:border-t max-md:bg-background max-md:shadow-lg md:w-80 md:shrink-0 lg:w-[25rem] xl:w-[29rem]",
         drawing && "max-md:hidden", open ? "max-md:max-h-[58%]" : "", !panel && "md:hidden",

@@ -32,7 +32,7 @@
   --accent-foreground: var(--foreground);
   --destructive: light-dark(#b3261e, #ff8a7d);
   --border: light-dark(#e2e6e9, #263a48);
-  --input: light-dark(#cbd3d9, #35505f);
+  --input: light-dark(#82919c, #6b8797); /* 3:1 against the ground, so that a field can be seen */
   --ring: light-dark(#6f8a9b, #7d97a8);
   --brand: #dc7328;
   --ok: light-dark(#1f7a4d, #7fd0a3);
@@ -78,7 +78,9 @@
 }
 
 @layer base {
-  * { @apply border-border outline-ring/50; }
+  * { @apply border-border outline-ring; }
+  /* What gets the focus never ends up behind the header or the phone's bars. */
+  html { scroll-padding-block: 5rem 9.5rem; }
   body { @apply bg-background text-foreground font-sans antialiased; overflow-x: clip; }
   button:not(:disabled), [role="button"]:not(:disabled) { cursor: pointer; }
   @media (pointer: coarse) {
@@ -93,7 +95,7 @@
   .guides { background: linear-gradient(to left, var(--border) 1px, transparent 1px) right / 25% 100%; border-inline-end: 1px solid var(--border); }
   /* A band that is dark in both themes; .on-light goes back to the light tokens inside it. */
   .band { --background: #0b2233; --foreground: #edf1f3; --muted-foreground: #b4c2cb; --border: #2b4558; --accent: #1b364a; --accent-foreground: #edf1f3; color: var(--foreground); background: var(--background); }
-  .on-light { --background: #fff; --foreground: #10212d; --muted-foreground: #5a6b77; --border: #e2e6e9; --input: #cbd3d9; --popover: #fff; --popover-foreground: #10212d; --accent: #eef2f4; color: var(--foreground); }
+  .on-light { --background: #fff; --foreground: #10212d; --muted-foreground: #5a6b77; --border: #e2e6e9; --input: #82919c; --popover: #fff; --popover-foreground: #10212d; --accent: #eef2f4; color: var(--foreground); }
   .u-home { fill: var(--u-home); } .u-green { fill: var(--u-green); } .u-water { fill: var(--u-water); } .u-shop { fill: var(--u-shop); } .u-public { fill: var(--u-public); }
   .plot path { vector-effect: non-scaling-stroke; }
   .plot .edge { fill: none; stroke: var(--edge); stroke-width: 1.5px; }
@@ -118,7 +120,7 @@
   .art .a-white { stroke: #fff; stroke-width: 3; } .art .a-strip { stroke: var(--u-water); stroke-width: 7; stroke-linecap: butt; }
 }
 @keyframes rise { from { opacity: 0; transform: translateY(36px); } }
-@media (prefers-reduced-motion: reduce) { .stack .rise { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .stack .rise { animation: none; } *, ::before, ::after { transition-duration: 0.01ms !important; scroll-behavior: auto !important; } }
 
 /* The pro report prints on A4 as in Zamina's form: always light, without the app around it. */
 @page { size: A4; margin: 12mm; }

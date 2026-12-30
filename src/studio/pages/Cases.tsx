@@ -42,7 +42,7 @@ export function Cases({ v }: { v: Village }) {
       {cases.length === 0 && <p className="text-sm text-muted-foreground">پرونده‌ای در این دسته نیست.</p>}
       <Card className={cn("hidden py-0", cases.length && "md:block")}>
         <Table>
-          <TableHeader><TableRow><TableHead className="ps-4">خدمت</TableHead><TableHead>زمین</TableHead><TableHead>پرونده</TableHead><TableHead>آخرین تغییر</TableHead><TableHead>وضعیت</TableHead><TableHead /></TableRow></TableHeader>
+          <TableHeader><TableRow><TableHead className="ps-4">خدمت</TableHead><TableHead>زمین</TableHead><TableHead>پرونده</TableHead><TableHead>آخرین تغییر</TableHead><TableHead>وضعیت</TableHead><TableHead><span className="sr-only">باز کردن</span></TableHead></TableRow></TableHeader>
           <TableBody>{cases.map((c) => (
             <TableRow key={c.id} className="cursor-pointer" onClick={() => { location.hash = `case-${c.id}`; }}>
               <TableCell className="ps-4"><div className="flex items-center gap-3"><Thumb v={v} c={c} /><span className="font-medium">{serviceOf(c.service).name}</span>{c.sample && <Badge variant="outline">نمونه</Badge>}</div></TableCell>
@@ -109,7 +109,7 @@ export function CasePage({ v, id }: { v: Village; id: string }) {
                   <AlertDialogFooter><AlertDialogCancel>برگشت</AlertDialogCancel><AlertDialogAction onClick={() => run({ type: "cancel" })}>بله، انصراف</AlertDialogAction></AlertDialogFooter>
                 </AlertDialogContent></AlertDialog></>}
               {c.mine && store.local && c.status === "pay" && <><Button variant="cta" disabled={busy} onClick={() => run({ type: "pay", ok: true }, "پرداخت شد و پرونده تشکیل شد")}>پرداخت موفق</Button><Button variant="outline" disabled={busy} onClick={() => run({ type: "pay", ok: false })}>پرداخت ناموفق</Button></>}
-              {c.mine && c.status === "docs" && <Button asChild className="relative focus-within:ring-3 focus-within:ring-ring/50"><label>{busy ? <LoaderCircle className="animate-spin" /> : <Upload />}{busy ? "در حال فرستادن" : "بارگذاری مدرک"}<input type="file" accept={ACCEPT} disabled={busy} aria-label={`بارگذاری ${c.ask}`} className="absolute inset-0 w-full cursor-pointer opacity-0" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) void sendDoc(f); }} /></label></Button>}
+              {c.mine && c.status === "docs" && <Button asChild className="relative focus-within:ring-3 focus-within:ring-ring"><label>{busy ? <LoaderCircle className="animate-spin" /> : <Upload />}{busy ? "در حال فرستادن" : "بارگذاری مدرک"}<input type="file" accept={ACCEPT} disabled={busy} aria-label={`بارگذاری ${c.ask}`} className="absolute inset-0 w-full cursor-pointer opacity-0" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) void sendDoc(f); }} /></label></Button>}
               {c.status === "done" && <Button asChild><a href={`#report-${c.id}`}><FileText />دیدن گزارش نهایی</a></Button>}
               {c.mine && paidAt(c) && <Button asChild variant="outline"><a href={`#invoice-${c.id}`}><ReceiptText />فاکتور</a></Button>}
               {!c.mine && st.turn && st.turn !== "customer" && <Button asChild variant="outline"><a href={`#desk-${c.id}`}>باز کردن در میز کار<ArrowLeft /></a></Button>}
