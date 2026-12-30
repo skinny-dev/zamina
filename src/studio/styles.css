@@ -8,10 +8,14 @@
 
 @font-face { font-family: Vazirmatn; src: url("./fonts/Vazirmatn.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
 
-/* shadcn/ui tokens, with Zamina's navy as primary and orange kept for the chosen land and "new" marks. */
+/* Zamina's tokens; docs/design-system.md says what each is for and where the numbers come from. */
 :root {
   color-scheme: light dark;
-  --radius: 0.625rem;
+  --radius: 0.5rem;
+  --surface: light-dark(#f2f3f4, #08121a); /* the ground that cards and the map lie on */
+  --tile: light-dark(#fbe7d8, #43270f); /* behind the icon of a page title */
+  --brand-foreground: #10212d; /* 5:1 on the orange; white is only 3:1 */
+  --raise: 0 1px 3px light-dark(rgb(16 33 45 / 0.12), rgb(0 0 0 / 0.5)), 0 1px 2px -1px light-dark(rgb(16 33 45 / 0.1), rgb(0 0 0 / 0.5));
   --background: light-dark(#ffffff, #0b1720);
   --foreground: light-dark(#10212d, #edf1f3);
   --card: light-dark(#ffffff, #111f2a);
@@ -27,8 +31,8 @@
   --accent: light-dark(#eef2f4, #1d303e);
   --accent-foreground: var(--foreground);
   --destructive: light-dark(#b3261e, #ff8a7d);
-  --border: light-dark(#dfe5e9, #263a48);
-  --input: light-dark(#d3dbe0, #2f4655);
+  --border: light-dark(#e2e6e9, #263a48);
+  --input: light-dark(#cbd3d9, #35505f);
   --ring: light-dark(#6f8a9b, #7d97a8);
   --brand: #dc7328;
   --ok: light-dark(#1f7a4d, #7fd0a3);
@@ -69,7 +73,8 @@
   --color-muted: var(--muted); --color-muted-foreground: var(--muted-foreground);
   --color-accent: var(--accent); --color-accent-foreground: var(--accent-foreground);
   --color-destructive: var(--destructive); --color-border: var(--border); --color-input: var(--input); --color-ring: var(--ring);
-  --color-brand: var(--brand); --color-ok: var(--ok); --color-warn: var(--warn); --color-map: var(--map);
+  --color-brand: var(--brand); --color-brand-foreground: var(--brand-foreground); --color-surface: var(--surface); --color-tile: var(--tile);
+  --shadow-lift: var(--raise); --color-ok: var(--ok); --color-warn: var(--warn); --color-map: var(--map);
 }
 
 @layer base {
@@ -83,6 +88,12 @@
 }
 
 @layer components {
+  /* The public pages: square corners and faint column lines. Below zero, so that every step of the scale ends at 0. */
+  .site { --radius: -4px; }
+  .guides { background: linear-gradient(to left, var(--border) 1px, transparent 1px) right / 25% 100%; border-inline-end: 1px solid var(--border); }
+  /* A band that is dark in both themes; .on-light goes back to the light tokens inside it. */
+  .band { --background: #0b2233; --foreground: #edf1f3; --muted-foreground: #b4c2cb; --border: #2b4558; --accent: #1b364a; --accent-foreground: #edf1f3; color: var(--foreground); background: var(--background); }
+  .on-light { --background: #fff; --foreground: #10212d; --muted-foreground: #5a6b77; --border: #e2e6e9; --input: #cbd3d9; --popover: #fff; --popover-foreground: #10212d; --accent: #eef2f4; color: var(--foreground); }
   .u-home { fill: var(--u-home); } .u-green { fill: var(--u-green); } .u-water { fill: var(--u-water); } .u-shop { fill: var(--u-shop); } .u-public { fill: var(--u-public); }
   .plot path { vector-effect: non-scaling-stroke; }
   .plot .edge { fill: none; stroke: var(--edge); stroke-width: 1.5px; }

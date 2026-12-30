@@ -37,12 +37,12 @@ export function Desk({ v }: { v: Village }) {
   const { cases, me } = useStore();
   const linked = location.hash.split("-")[1];
   const [tab, setTab] = useState(linked === "plans" ? "plans" : me?.role === "SUPPORT" ? "all" : "queue");
-  if (!me) return <Page title="میز کار زمینا" text="این بخش برای همکاران زمیناست."><Login /></Page>;
+  if (!me) return <Page icon={Inbox} title="میز کار زمینا" text="این بخش برای همکاران زمیناست."><Login /></Page>;
   if (!isStaff(me.role)) return <Page title="این بخش برای همکاران زمیناست"><Button asChild className="w-fit"><a href="#account">زمینای من</a></Button></Page>;
   const queue = cases.filter((c) => waitsFor(c, me)).sort((a, b) => +(b.id === linked) - +(a.id === linked) || a.log.at(-1)!.at - b.log.at(-1)!.at);
   const others = cases.filter((c) => !c.mine);
   return (
-    <Page title="میز کار زمینا" text={`${me.name ? `${me.name}، ` : ""}${ROLE_LABEL[me.role]}`}>
+    <Page icon={Inbox} title="میز کار زمینا" text={`${me.name ? `${me.name}، ` : ""}${ROLE_LABEL[me.role]}`}>
       <Tabs value={tab} onValueChange={setTab} className="gap-6">
         <TabsList className="max-sm:w-full">
           {me.role !== "SUPPORT" && <TabsTrigger value="queue" className="px-3">نوبت شما<Badge variant="outline" className="px-1.5">{num(queue.length)}</Badge></TabsTrigger>}
@@ -56,7 +56,7 @@ export function Desk({ v }: { v: Village }) {
         </TabsContent>
         <TabsContent value="all">
           {others.length === 0 ? <Nothing title="هنوز پرونده‌ای نیست" text="پرونده‌هایی که به شما مربوط است این‌جا می‌آید." /> : (
-            <ItemGroup className="overflow-hidden rounded-xl border bg-card *:not-last:border-b-border">{others.map((c) => (
+            <ItemGroup className="overflow-hidden rounded-lg border bg-card *:not-last:border-b-border">{others.map((c) => (
               <Item key={c.id} asChild className="rounded-none"><a href={`#case-${c.id}`}>
                 <ItemMedia><Thumb v={v} c={c} /></ItemMedia>
                 <ItemContent className="min-w-0"><ItemTitle>{serviceOf(c.service).name}{c.sample && <Badge variant="outline">نمونه</Badge>}</ItemTitle><ItemDescription>{c.client || <bdi>{fa(c.phone)}</bdi>}، پرونده‌ی {fa(c.id)}، {date(c.log.at(-1)!.at)}</ItemDescription><div className="pt-1 sm:hidden"><StatusBadge s={c.status} /></div></ItemContent>
@@ -71,7 +71,7 @@ export function Desk({ v }: { v: Village }) {
     </Page>
   );
 }
-const Nothing = ({ title, text }: { title: string; text: string }) => <Empty className="border border-dashed lg:col-span-2"><EmptyHeader><EmptyMedia variant="icon"><Inbox /></EmptyMedia><EmptyTitle>{title}</EmptyTitle><EmptyDescription>{text}</EmptyDescription></EmptyHeader></Empty>;
+const Nothing = ({ title, text }: { title: string; text: string }) => <Empty className="border border-dashed bg-card lg:col-span-2"><EmptyHeader><EmptyMedia variant="icon"><Inbox /></EmptyMedia><EmptyTitle>{title}</EmptyTitle><EmptyDescription>{text}</EmptyDescription></EmptyHeader></Empty>;
 
 function Job({ v, c }: { v: Village; c: Case }) {
   const { staff } = useStore();
@@ -132,7 +132,7 @@ function Team({ me }: { me: Me }) {
   const add = async (e: FormEvent) => { e.preventDefault(); if (await run("POST", { name, phone, role }, `${name.trim()} ذخیره شد`)) { setName(""); setPhone(""); } };
   return (
     <div className="grid items-start gap-6 lg:grid-cols-[1fr_22rem]">
-      <ItemGroup className="overflow-hidden rounded-xl border bg-card *:not-last:border-b-border">{staff.map((s) => (
+      <ItemGroup className="overflow-hidden rounded-lg border bg-card *:not-last:border-b-border">{staff.map((s) => (
         <Item key={s.id} className="rounded-none">
           <ItemContent className="min-w-0"><ItemTitle>{s.name || "بدون نام"}{!s.active && <Badge variant="outline">غیرفعال</Badge>}</ItemTitle><ItemDescription>{ROLE_LABEL[s.role]}، <bdi>{fa(s.phone)}</bdi></ItemDescription></ItemContent>
           {s.id !== me.id && <ItemActions><Button size="sm" variant="outline" disabled={busy} onClick={() => run("PATCH", { id: s.id, active: !s.active }, s.active ? "حساب غیرفعال شد" : "حساب فعال شد")}>{s.active ? "غیرفعال کردن" : "فعال کردن"}</Button></ItemActions>}

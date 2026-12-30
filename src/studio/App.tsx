@@ -1,12 +1,11 @@
 import { useEffect, useState } from "react";
-import { BadgeCheck, House, LayoutDashboard, Map as MapIcon, Plus, UserRound } from "lucide-react";
+import { ChevronLeft, UserRound } from "lucide-react";
 import { Direction } from "radix-ui";
 import type { Village } from "@/studio/land";
-import { isStaff } from "@/lib/roles";
 import { unread, useStore, watch } from "@/studio/store";
 import { cn } from "@/studio/lib/utils";
 import { Count, NewDot, Page } from "@/studio/components/land";
-import { Button } from "@/studio/components/ui/button";
+import { Logo, navFor } from "@/studio/components/nav";
 import { Toaster } from "@/studio/components/ui/sonner";
 import { Home } from "@/studio/pages/Home";
 import { MapPage } from "@/studio/pages/MapPage";
@@ -19,7 +18,6 @@ import { Desk } from "@/studio/pages/Desk";
 import "leaflet/dist/leaflet.css";
 import "./leaflet.css";
 
-const NAV = [["home", "خانه", House], ["map", "نقشه", MapIcon], ["account", "زمینای من", UserRound], ["verify", "استعلام", BadgeCheck], ["desk", "میز کار", LayoutDashboard]] as const;
 const read = () => location.hash.slice(1) || "home";
 
 export function App() {
@@ -28,8 +26,7 @@ export function App() {
   const [error, setError] = useState(false);
   const store = useStore();
   const news = unread(store);
-  const team = !!store.me && isStaff(store.me.role);
-  const nav = NAV.filter(([id]) => id !== "desk" || team);
+  const nav = navFor(store.me);
   useEffect(watch, []);
   useEffect(() => {
     const f = () => { setRoute(read()); scrollTo(0, 0); };
@@ -45,23 +42,17 @@ export function App() {
 
   return (
     <Direction.Provider dir="rtl">
-      <div className="flex min-h-svh flex-col pb-[calc(3.75rem+env(safe-area-inset-bottom))] md:pb-0">
-        <header className="print:hidden sticky top-0 z-40 h-14 border-b bg-background">
-          <div className="flex h-full items-center gap-6 px-4 md:px-6">
-            <a href="#home" aria-label="زمینا، خانه" className="shrink-0">
-              <img src="/logo-light.svg" alt="" className="h-7 dark:hidden" /><img src="/logo-dark.svg" alt="" className="hidden h-7 dark:block" />
-            </a>
-            <nav className="hidden gap-1 md:flex" aria-label="بخش‌ها">
+      <div className="flex min-h-svh flex-col bg-surface print:bg-white pb-[calc(3.75rem+env(safe-area-inset-bottom))] md:pb-0">
+        <header className={cn("site print:hidden sticky top-0 z-40 h-14 border-b bg-background", tab === "map" && "md:hidden")}>
+          <div className="flex h-full items-stretch ps-4 md:ps-6">
+            <Logo className="self-center" />
+            <nav className="mx-auto hidden items-stretch md:flex" aria-label="بخش‌ها">
               {nav.filter(([id]) => id !== "account").map(([id, label]) => (
-                <Button key={id} asChild size="sm" variant="ghost" className={cn("text-muted-foreground", tab === id && "bg-accent text-foreground")}>
-                  <a href={`#${id}`} aria-current={tab === id ? "page" : undefined}>{label}<NewDot id={id} /></a>
-                </Button>
+                <a key={id} href={`#${id}`} aria-current={tab === id ? "page" : undefined} className={cn("flex items-center gap-1.5 border-y-2 border-transparent px-4 text-sm font-semibold text-muted-foreground outline-none hover:text-foreground focus-visible:bg-accent", tab === id && "border-b-brand text-foreground")}>{label}<NewDot id={id} /></a>
               ))}
             </nav>
-            <Button asChild size="sm" variant="ghost" className={cn("ms-auto max-md:hidden", tab === "account" && "bg-accent")}>
-              <a href="#account" aria-current={tab === "account" ? "page" : undefined}><UserRound />{store.me ? "زمینای من" : "ورود"}<Count n={news} /><NewDot id="account" /></a>
-            </Button>
-            <Button asChild size="sm" className="max-md:ms-auto md:-ms-4"><a href="#order"><Plus />ثبت زمین</a></Button>
+            <a href="#account" aria-current={tab === "account" ? "page" : undefined} className="hidden items-center gap-2 border-s px-5 text-sm font-semibold outline-none hover:bg-accent focus-visible:bg-accent md:flex"><UserRound className="size-4" />{store.me ? "زمینای من" : "ورود"}<Count n={news} /><NewDot id="account" /></a>
+            <a href="#order" className="flex items-center gap-3 bg-brand px-5 text-sm font-semibold text-brand-foreground outline-none hover:bg-brand/90 focus-visible:underline max-md:ms-auto">ثبت زمین<ChevronLeft className="size-4" /></a>
           </div>
         </header>
         <main className="flex flex-1 flex-col">

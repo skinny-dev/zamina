@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
-import { ArrowLeft, CircleAlert, CircleCheck, MapPin, Navigation, Search, TriangleAlert } from "lucide-react";
+import { ArrowLeft, CircleAlert, CircleCheck, CircleHelp, MapPin, Navigation, Search, TriangleAlert, type LucideIcon } from "lucide-react";
 import { bbox, type Poly } from "@/studio/geo";
 import { analyse, fa, landTitle, num, search, toLocal, type Analysis, type Hit, type Land, type Village } from "@/studio/land";
 import { INQUIRY, serviceOf } from "@/studio/flow";
@@ -13,7 +13,7 @@ import { Progress } from "@/studio/components/ui/progress";
 
 export const NewDot = ({ id }: { id: string }) => (NEW.has(id) ? <i className="inline-block size-1.5 shrink-0 rounded-full bg-brand" role="img" aria-label="جدید" title="جدید" /> : null);
 /** Unread messages. */
-export const Count = ({ n }: { n: number }) => (n ? <span className="grid h-4 min-w-4 place-items-center rounded-full bg-primary px-1 text-[0.65rem] leading-none font-semibold text-primary-foreground" aria-label={`${num(n)} پیام خوانده‌نشده`}>{num(n)}</span> : null);
+export const Count = ({ n }: { n: number }) => (n ? <span className="grid h-4 min-w-4 place-items-center rounded-full bg-primary px-1 ring-1 ring-primary-foreground text-[0.65rem] leading-none font-semibold text-primary-foreground" aria-label={`${num(n)} پیام خوانده‌نشده`}>{num(n)}</span> : null);
 export const toman = (n: number) => `${num(n)} تومان`;
 export const date = (t: number) => new Date(t).toLocaleDateString("fa-IR", { month: "long", day: "numeric", year: "numeric" });
 
@@ -51,7 +51,7 @@ export function Plot({ v, land, pad = 45, wide = 1, tint = "now", scale = true, 
   );
 }
 
-export const TONE = { ok: [CircleCheck, "text-ok", "بدون مشکل"], look: [TriangleAlert, "text-warn", "نیاز به بررسی"], stop: [CircleAlert, "text-destructive", "هشدار"] } as const;
+export const TONE = { ok: [CircleCheck, "text-ok", "بدون مشکل"], look: [TriangleAlert, "text-warn", "نیاز به بررسی"], stop: [CircleAlert, "text-destructive", "هشدار"], none: [CircleHelp, "text-muted-foreground", "بدون داده"] } as const;
 
 /** With `onAsk`, every warning links to the service that answers it. */
 export const Checks = ({ a, onAsk }: { a: Analysis; onAsk?: (service: string) => void }) => (
@@ -62,7 +62,7 @@ export const Checks = ({ a, onAsk }: { a: Analysis; onAsk?: (service: string) =>
         <li key={c.key} className="flex gap-3 py-3 first:pt-0 last:pb-0">
           <Icon className={cn("mt-0.5 size-4 shrink-0", colour)} aria-label={label} />
           <div className="grid gap-0.5"><span className="text-sm font-medium">{c.title}</span><span className="text-sm text-muted-foreground">{c.text}</span>
-            {onAsk && c.tone !== "ok" && <Button variant="link" size="sm" className="w-fit px-0!" onClick={() => onAsk(INQUIRY[c.key])}>{serviceOf(INQUIRY[c.key]).name} با کارشناس<ArrowLeft /><NewDot id="ask" /></Button>}</div>
+            {onAsk && INQUIRY[c.key] && c.tone !== "ok" && <Button variant="link" size="sm" className="w-fit px-0!" onClick={() => onAsk(INQUIRY[c.key])}>{serviceOf(INQUIRY[c.key]).name} با کارشناس<ArrowLeft /><NewDot id="ask" /></Button>}</div>
         </li>
       );
     })}
@@ -71,7 +71,7 @@ export const Checks = ({ a, onAsk }: { a: Analysis; onAsk?: (service: string) =>
 
 export const PlanBars = ({ a }: { a: Analysis }) => (
   <div className="grid gap-4">
-    {a.plan.length === 0 && <p className="text-sm text-muted-foreground">برای این زمین پهنه‌ای در طرح هادی ثبت نشده است.</p>}
+    {a.plan.length === 0 && <p className="text-sm text-muted-foreground">{a.checks[0]?.tone === "none" ? "از این زمین داده نداریم؛ طرح هادی آن بررسی نشده است." : "برای این زمین پهنه‌ای در طرح هادی ثبت نشده است."}</p>}
     {a.plan.map((p) => (
       <div key={p.u} className="grid gap-2">
         <div className="flex justify-between text-sm"><span>{p.u}</span><span className="text-muted-foreground">{num(p.share * 100)}٪</span></div>
@@ -130,11 +130,11 @@ export function SearchBox({ v, onPick, id, hint, streets = STREETS, plain = fals
   const submit = (e: FormEvent) => { e.preventDefault(); if (hits[0]) pick(hits[0]); else if (!places.busy) setMiss(true); };
   return (
     <form className={cn("relative flex gap-2", className)} role="search" onSubmit={submit} onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setOpen(false); }}>
-      <InputGroup className="flex-1 bg-background">
+      <InputGroup className={cn("flex-1", plain && "border-border shadow-lift")}>
         <InputGroupAddon><Search /></InputGroupAddon>
         <InputGroupInput id={id} aria-label="جستجوی زمین" value={text} placeholder={hint} autoComplete="off" onFocus={() => setOpen(true)} onChange={(e) => { setText(e.target.value); setMiss(false); setOpen(true); }} />
       </InputGroup>
-      {!plain && <Button type="submit">جستجو</Button>}
+      {!plain && <Button type="submit" variant="cta">جستجو</Button>}
       {(open && (hits.length > 0 || places.note) || miss) && (
         <div className="absolute inset-x-0 top-full z-20 mt-2 overflow-hidden rounded-md border bg-popover p-1 text-popover-foreground shadow-md">
           {miss ? <p role="status" className="px-2 py-3 text-sm text-muted-foreground">چیزی پیدا نشد. شماره‌ی قطعه، نام خیابان یا مختصات را امتحان کنید.</p>
@@ -151,10 +151,13 @@ export function SearchBox({ v, onPick, id, hint, streets = STREETS, plain = fals
   );
 }
 
-export const Page = ({ title, text, action, children, className }: { title: string; text?: React.ReactNode; action?: React.ReactNode; children: React.ReactNode; className?: string }) => (
+/** The icon beside a page title. */
+export const Tile = ({ icon: Icon }: { icon: LucideIcon }) => <span className="grid size-12 shrink-0 place-items-center rounded-md bg-tile print:hidden"><Icon className="size-6" /></span>;
+
+export const Page = ({ title, text, icon, action, children, className }: { title: React.ReactNode; icon?: LucideIcon; text?: React.ReactNode; action?: React.ReactNode; children: React.ReactNode; className?: string }) => (
   <div data-page className={cn("mx-auto grid w-full max-w-6xl grid-cols-[minmax(0,1fr)] gap-6 px-4 py-8 md:px-6 md:py-10", className)}>
     <div className="flex flex-wrap items-end justify-between gap-4">
-      <div className="grid gap-1.5"><h1 className="text-2xl font-bold tracking-tight md:text-3xl">{title}</h1>{text && <p className="text-muted-foreground">{text}</p>}</div>
+      <div className="flex min-w-0 gap-4">{icon && <Tile icon={icon} />}<div className="grid min-w-0 content-center gap-0.5"><h1 className="text-[1.6rem] leading-10 font-bold">{title}</h1>{text && <p className="text-sm leading-6 font-medium text-muted-foreground">{text}</p>}</div></div>
       {action}
     </div>
     {children}

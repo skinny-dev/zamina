@@ -36,7 +36,7 @@ function fromMap(v: Village, l: Land): Pro {
   const src = "لایه‌های طرح هادی روستا";
   const top = a.plan[0];
   const where = l.ll[0] ? `، ${fa(l.ll[0].toFixed(5))} و ${fa(l.ll[1].toFixed(5))}` : "";
-  const rows: Record<string, Finding> = {
+  const rows: Record<string, Finding> = !l.known ? {} : {
     useNow: { r: `${l.lu || "نامشخص"} در وضع موجود${top ? `؛ ${num(top.share * 100)}٪ ${top.u} در طرح` : ""}`, src },
     limit: { r: a.inside ? "داخل محدوده‌ی پیشنهادی روستا" : "بیرون از محدوده‌ی پیشنهادی روستا", src },
     river: { r: l.lu === "مسیل" ? "خود زمین مسیل ثبت شده است" : `${num(a.stream)} متر تا نزدیک‌ترین مسیل در نقشه`, src },
@@ -46,7 +46,7 @@ function fromMap(v: Village, l: Land): Pro {
   if (l.rw) rows.access = { r: `گذر ${num(l.rw, 1)} متری${l.rc ? `، ${l.rc}` : ""}`, src };
   return {
     visit: "", verdict: "", summary: "", points: ["", "", ""], before: "",
-    address: [v.name, l.nb, l.road === "فاقد نام" ? "" : l.road].filter(Boolean).join("، ") + where, kind: /باغ/.test(l.lu) ? "باغ" : "زمین", plate: "", deedArea: "", surveyArea: "", hold: "",
+    address: [l.known ? v.name : "", l.nb, l.road === "فاقد نام" ? "" : l.road].filter(Boolean).join("، ") + where, kind: /باغ/.test(l.lu) ? "باغ" : "زمین", plate: "", deedArea: "", surveyArea: "", hold: "",
     rows, means: {}, from: "", to: "", ask: "", basis: [], up: "", down: "", risks: [emptyRisk], advice: "", gaps: {}, tech: "", legal: "", final: "",
   };
 }

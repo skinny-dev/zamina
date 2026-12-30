@@ -11,7 +11,7 @@ export type Village = {
 };
 /** What a case stores: a parcel code, or the ring of an area the customer drew. */
 export type LandRef = { code: string } | { ring: Ring };
-export type Land = Parcel & { drawn: boolean; within: string[] };
+export type Land = Parcel & { drawn: boolean; /** Our layers cover most of it. Where they do not, nothing may be said about streams, lines or the plan. */ known: boolean; within: string[] };
 
 export const landTitle = (l: Land) => (l.drawn ? "محدوده‌ی رسم‌شده" : `قطعه‌ی ${fa(l.code)}`);
 export const fa = (v: string | number) => String(v).replace(/\d/g, (d) => "۰۱۲۳۴۵۶۷۸۹"[+d]);
@@ -21,23 +21,28 @@ export const num = (v: number, digits = 0) => v.toLocaleString("fa-IR", { maximu
 export function resolveLand(v: Village, ref: LandRef): Land | null {
   if ("code" in ref) {
     const p = v.parcels.find((x) => x.code === ref.code);
-    return p ? { ...p, drawn: false, within: [] } : null;
+    return p ? { ...p, drawn: false, known: true, within: [] } : null;
   }
   const [a, b, c, d] = bbox(ref.ring);
   const centre: [number, number] = [(a + c) / 2, (b + d) / 2];
   const hits = new Map<Parcel, number>();
   const near = v.parcels.filter((p) => { const q = bbox(p.g[0]); return q[0] < c && q[2] > a && q[1] < d && q[3] > b; });
-  for (const [x, y] of gridPoints(ref.ring)) { const p = near.find((q) => inPoly(x, y, q.g)); if (p) hits.set(p, (hits.get(p) ?? 0) + 1); }
+  const points = gridPoints(ref.ring);
+  for (const [x, y] of points) { const p = near.find((q) => inPoly(x, y, q.g)); if (p) hits.set(p, (hits.get(p) ?? 0) + 1); }
   const ranked = [...hits].sort((m, n) => n[1] - m[1]).map(([p]) => p);
-  const main = ranked[0];
+  // Roads are no parcels, so a place inside the village limit counts as covered too.
+  const covered = points.filter(([x, y]) => near.some((p) => inPoly(x, y, p.g)) || v.limit.some((g) => inPoly(x, y, g))).length;
+  const known = covered > points.length / 2;
+  const main = known ? ranked[0] : undefined;
   const blank = { ll: [0, 0] as [number, number], lu: "", pu: "", road: "", nb: "", val: "", pr: "", rw: 0, rc: "", rd: 0, fac: {} };
-  return { ...(main ?? blank), code: "", g: [ref.ring], c: centre, area: ringArea(ref.ring), per: lineLength(ref.ring), drawn: true, within: ranked.map((p) => p.code) };
+  return { ...(main ?? blank), code: "", g: [ref.ring], c: centre, area: ringArea(ref.ring), per: lineLength(ref.ring), drawn: true, known, within: ranked.map((p) => p.code) };
 }
 
-export type Check = { key: string; title: string; text: string; tone: "ok" | "look" | "stop" };
+export type Check = { key: string; title: string; text: string; tone: "ok" | "look" | "stop" | "none" };
 export type Analysis = { inside: boolean; plan: { u: string; share: number }[]; stream: number; power: number; checks: Check[] };
 
 export function analyse(v: Village, l: Land): Analysis {
+  if (!l.known) return { inside: false, plan: [], stream: Infinity, power: Infinity, checks: [{ key: "data", tone: "none", title: "از این زمین داده نداریم", text: `لایه‌های ما فقط ${v.name} را دارد. محدوده، کاربری، مسیل، خط برق و گذر این زمین بررسی نشده است.` }] };
   const ring = l.g[0];
   const points = gridPoints(ring);
   const [a, b, c, d] = bbox(ring);

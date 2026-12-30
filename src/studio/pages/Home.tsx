@@ -1,14 +1,15 @@
 import { useMemo } from "react";
-import { ArrowLeft, Building2, ChartNoAxesCombined, FileSearch, Gavel, Map as MapIcon, MessagesSquare, PenTool, Ruler, Stamp } from "lucide-react";
+import { Building2, ChartNoAxesCombined, ChevronLeft, FileSearch, Gavel, Map as MapIcon, MessagesSquare, PenTool, Ruler, Stamp } from "lucide-react";
 import { landTitle, num, resolveLand, type Hit, type Village } from "@/studio/land";
 import { SERVICES } from "@/studio/flow";
 import { setDraft } from "@/studio/store";
 import { Checks, Facts, PlanBars, Plot, SearchBox, useAnalysis } from "@/studio/components/land";
+import { cn } from "@/studio/lib/utils";
+import { Logo } from "@/studio/components/nav";
 import { Fabric, LayerStack, STEP_ART } from "@/studio/components/art";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/studio/components/ui/accordion";
 import { Badge } from "@/studio/components/ui/badge";
 import { Button } from "@/studio/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/studio/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/studio/components/ui/tabs";
 
 const STEPS = [
@@ -27,6 +28,19 @@ const FAQ = [
   ["گزارش جای استعلام رسمی را می‌گیرد؟", "نه. هر جا پاسخ اداره لازم باشد، در مراحل اداری پیگیری و در گزارش ثبت می‌شود."],
 ];
 const wrap = "mx-auto w-full max-w-6xl px-4 md:px-6";
+const FOOT: [string, [string, string][]][] = [
+  ["زمین", [["نقشه", "map"], ["رسم محدوده", "map-draw"], ["ثبت زمین", "order"]]],
+  ["حساب", [["زمینای من", "account"], ["پرونده‌ها", "cases"], ["گزارش‌ها", "account-reports"]]],
+  ["گزارش", [["استعلام گزارش", "verify"]]],
+];
+
+/** A section on the column lines, opened by an orange square and its title. */
+const Part = ({ title, text, className, children }: { title: string; text?: React.ReactNode; className?: string; children: React.ReactNode }) => (
+  <section className={cn("bg-background", className)}><div className={wrap}><div className="guides grid gap-8 py-12 md:py-20">
+    <div className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2"><span aria-hidden className="mt-3 size-3 bg-brand md:mt-4" /><h2 className="text-[1.75rem] leading-9 font-bold md:text-[2.075rem] md:leading-11">{title}</h2>{text && <p className="col-start-2 max-w-2xl leading-7 font-medium text-muted-foreground">{text}</p>}</div>
+    {children}
+  </div></div></section>
+);
 
 export function Home({ v }: { v: Village }) {
   const land = useMemo(() => resolveLand(v, { code: "000116" }) ?? resolveLand(v, { code: v.parcels[0].code })!, [v]);
@@ -36,13 +50,14 @@ export function Home({ v }: { v: Village }) {
   const groups = [...new Set(SERVICES.map((s) => s.group))];
 
   return (
-    <>
-      <section className="overflow-hidden border-b bg-linear-to-b from-muted to-background">
-        <div className={`${wrap} grid items-center gap-8 py-10 md:py-14 lg:grid-cols-2 lg:gap-12`}>
+    <div className="site">
+      <section className="band relative overflow-hidden">
+        <Fabric v={v} className="absolute inset-0 size-full text-white/10" />
+        <div className={`${wrap} relative grid items-center gap-8 py-10 md:py-16 lg:grid-cols-2 lg:gap-12 lg:py-20`}>
           <div className="grid gap-6">
-            <h1 className="text-3xl leading-tight font-bold tracking-tight text-balance md:text-4xl md:leading-tight lg:text-5xl lg:leading-tight">پیش از معامله، زمین را بررسی کنید</h1>
-            <p className="max-w-lg text-base leading-8 text-muted-foreground md:text-lg md:leading-8">زمین را روی نقشه پیدا کنید، بررسی اولیه را رایگان ببینید و اگر لازم بود گزارش کارشناسی سفارش دهید.</p>
-            <SearchBox v={v} id="home-search" onPick={go} hint="شماره‌ی قطعه، خیابان یا مختصات" className="z-10 max-w-lg" />
+            <h1 className="text-[2.075rem] leading-12 font-bold text-balance md:text-[2.875rem] md:leading-16">پیش از معامله، زمین را بررسی کنید</h1>
+            <p className="max-w-lg text-lg leading-8 font-medium text-muted-foreground md:text-[1.3rem] md:leading-9">زمین را روی نقشه پیدا کنید، بررسی اولیه را رایگان ببینید و اگر لازم بود گزارش کارشناسی سفارش دهید.</p>
+            <div className="on-light z-10 max-w-lg"><SearchBox v={v} id="home-search" onPick={go} hint="شماره‌ی قطعه، خیابان یا مختصات" /></div>
             <div className="flex flex-wrap gap-2">
               <Button asChild variant="outline"><a href="#map"><MapIcon />انتخاب از روی نقشه</a></Button>
               <Button asChild variant="ghost"><a href="#map-draw"><PenTool />رسم محدوده</a></Button>
@@ -52,61 +67,58 @@ export function Home({ v }: { v: Village }) {
         </div>
       </section>
 
-      <section className={`${wrap} grid gap-8 py-12 md:py-16`}>
-        <h2 className="text-2xl font-bold tracking-tight">از پیدا کردن زمین تا گزارش</h2>
-        <ol className="grid gap-x-6 gap-y-8 sm:grid-cols-2 lg:grid-cols-5">
+      <Part title="بررسی رایگان یک زمین واقعی" text={`${landTitle(land)}، ${num(land.area)} متر مربع، ${v.name}`}>
+        <div className="grid border bg-card md:grid-cols-[1.6fr_1fr]">
+          <Plot v={v} land={land} wide={1.5} pad={40} className="h-full max-md:aspect-[1.4]!" />
+          <div className="flex flex-col p-5 max-md:border-t md:border-s">
+            <Tabs defaultValue="checks" className="grow">
+              <TabsList className="w-full"><TabsTrigger value="checks">بررسی</TabsTrigger><TabsTrigger value="plan">طرح هادی</TabsTrigger><TabsTrigger value="facts">مشخصات</TabsTrigger></TabsList>
+              <TabsContent value="checks" className="pt-3"><Checks a={a} /></TabsContent>
+              <TabsContent value="plan" className="pt-3"><PlanBars a={a} /></TabsContent>
+              <TabsContent value="facts" className="pt-3"><Facts l={land} /></TabsContent>
+            </Tabs>
+            <Button asChild className="mt-5 justify-between"><a href={`#p-${land.code}`}>باز کردن روی نقشه<ChevronLeft /></a></Button>
+          </div>
+        </div>
+      </Part>
+
+      <Part title="از پیدا کردن زمین تا گزارش" className="border-t">
+        <ol className="grid gap-px border bg-border sm:grid-cols-2 lg:grid-cols-5">
           {STEPS.map(([t, d], i) => (
-            <li key={t} className="flex items-center gap-4 lg:flex-col lg:items-start lg:gap-3"><span className="shrink-0 rounded-lg bg-muted px-2 py-3 lg:w-full lg:*:mx-auto">{STEP_ART[i]}</span><div className="grid gap-1"><h3 className="font-semibold">{t}</h3><p className="text-sm leading-6 text-muted-foreground">{d}</p></div></li>
+            <li key={t} className="flex items-center gap-4 bg-card p-5 max-lg:last:odd:col-span-full lg:flex-col lg:items-start"><span className="shrink-0 lg:-ms-2">{STEP_ART[i]}</span><div className="grid gap-1"><h3 className="flex items-baseline gap-2 text-lg font-bold"><span className="text-muted-foreground">{num(i + 1)}</span>{t}</h3><p className="text-sm leading-6 font-medium text-muted-foreground">{d}</p></div></li>
           ))}
         </ol>
-      </section>
+      </Part>
 
-      <section className="border-y bg-muted/50">
-        <div className={`${wrap} grid gap-8 py-12 md:py-16`}>
-          <div className="grid gap-1.5"><h2 className="text-2xl font-bold tracking-tight">بررسی رایگان یک زمین واقعی</h2><p className="text-muted-foreground">{landTitle(land)}، {num(land.area)} متر مربع، {v.name}</p></div>
-          <Card className="grid gap-0 overflow-hidden py-0 md:grid-cols-[1.25fr_1fr]">
-            <Plot v={v} land={land} wide={1.25} pad={35} className="h-full rounded-none max-md:aspect-[1.4]!" />
-            <div className="flex flex-col p-5 lg:p-6">
-              <Tabs defaultValue="checks" className="flex-1">
-                <TabsList className="w-full"><TabsTrigger value="checks">بررسی</TabsTrigger><TabsTrigger value="plan">طرح هادی</TabsTrigger><TabsTrigger value="facts">مشخصات</TabsTrigger></TabsList>
-                <div className="pt-4 md:min-h-80"><TabsContent value="checks"><Checks a={a} /></TabsContent><TabsContent value="plan"><PlanBars a={a} /></TabsContent><TabsContent value="facts"><Facts l={land} /></TabsContent></div>
-              </Tabs>
-              <Button asChild variant="outline" className="mt-5"><a href={`#p-${land.code}`}>باز کردن روی نقشه<ArrowLeft /></a></Button>
-            </div>
-          </Card>
-        </div>
-      </section>
-
-      <section className={`${wrap} grid gap-8 py-12 md:py-16`}>
-        <div className="grid gap-1.5"><h2 className="text-2xl font-bold tracking-tight">خدمات</h2><p className="text-muted-foreground">{num(SERVICES.length)} خدمت در {num(groups.length)} دسته. برای شروع یکی را انتخاب کنید.</p></div>
-        <div className="gap-4 md:columns-2 lg:columns-3">
+      <Part title="خدمات" text={`${num(SERVICES.length)} خدمت در ${num(groups.length)} دسته. برای شروع یکی را انتخاب کنید.`} className="border-t">
+        <div className="grid gap-px border bg-border md:grid-cols-2 lg:grid-cols-3">
           {groups.map((g, i) => { const Icon = ICONS[i]; return (
-            <Card key={g} className="mb-4 break-inside-avoid gap-2 py-5">
-              <CardHeader className="px-5"><CardTitle className="flex items-center gap-3 text-base"><span className="grid size-9 shrink-0 place-items-center rounded-md bg-primary text-primary-foreground"><Icon className="size-4.5" /></span>{g}</CardTitle></CardHeader>
-              <CardContent className="grid px-2">
+            <section key={g} className="grid content-start gap-4 bg-card p-5">
+              <h3 className="flex items-center gap-3 text-lg font-bold"><span className="grid size-10 shrink-0 place-items-center bg-tile"><Icon className="size-5" /></span>{g}</h3>
+              <ul className="-mx-3 grid">
                 {SERVICES.filter((s) => s.group === g).map((s) => (
-                  <Button key={s.id} variant="ghost" className="h-auto justify-between gap-3 px-3 py-2.5 whitespace-normal" onClick={() => order(s.id)}>
+                  <li key={s.id}><Button variant="ghost" className="h-auto w-full justify-between gap-3 px-3 py-2.5 whitespace-normal" onClick={() => order(s.id)}>
                     <span className="grid gap-0.5 text-start"><span>{s.name}</span><span className="text-xs font-normal text-muted-foreground">{s.sla}</span></span>
-                    {s.free ? <Badge variant="secondary">بررسی رایگان</Badge> : <ArrowLeft className="text-muted-foreground" />}
-                  </Button>
+                    <span className="flex items-center gap-2">{s.free && <Badge variant="outline">بررسی رایگان</Badge>}<ChevronLeft className="text-muted-foreground" /></span>
+                  </Button></li>
                 ))}
-              </CardContent>
-            </Card>
+              </ul>
+            </section>
           ); })}
+          <div className="band flex flex-col items-start justify-between gap-6 p-5 lg:col-span-2"><div className="grid gap-1"><h3 className="text-xl font-bold">نمی‌دانید کدام خدمت؟</h3><p className="max-w-md text-sm leading-7 font-medium text-muted-foreground">اول زمین را روی نقشه باز کنید. کنار هر هشدار، خدمتی که جوابش را می‌دهد نوشته شده است.</p></div><Button asChild variant="cta"><a href="#map">باز کردن نقشه<ChevronLeft /></a></Button></div>
         </div>
-      </section>
+      </Part>
 
-      <section className="border-t">
-        <div className={`${wrap} grid gap-8 py-12 md:py-16 lg:grid-cols-[1fr_2fr]`}>
-          <div className="grid content-start gap-4"><h2 className="text-2xl font-bold tracking-tight">پرسش‌های پرتکرار</h2></div>
-          <Accordion type="single" collapsible defaultValue="0">{FAQ.map(([q, t], i) => <AccordionItem key={q} value={String(i)}><AccordionTrigger>{q}</AccordionTrigger><AccordionContent className="leading-7 text-muted-foreground">{t}</AccordionContent></AccordionItem>)}</Accordion>
+      <Part title="پرسش‌های پرتکرار" className="border-t">
+        <Accordion type="single" collapsible defaultValue="0" className="border bg-card px-5">{FAQ.map(([q, t], i) => <AccordionItem key={q} value={String(i)}><AccordionTrigger className="text-base font-bold">{q}</AccordionTrigger><AccordionContent className="max-w-3xl leading-7 font-medium text-muted-foreground">{t}</AccordionContent></AccordionItem>)}</Accordion>
+      </Part>
+
+      <footer className="bg-[light-dark(#e6e1d7,#0d1b25)]">
+        <div className={`${wrap} grid gap-8 py-12 sm:grid-cols-[1.5fr_repeat(3,1fr)]`}>
+          <div className="grid content-start gap-3"><Logo /><p className="max-w-64 text-sm leading-7">زمینا، ارزیابی و کارشناسی زمین. {v.sample ? "داده‌ی زمین‌های این نسخه ساختگی است." : `نقشه‌ی این نسخه فقط ${v.name} را دارد.`}</p></div>
+          {FOOT.map(([t, links]) => <nav key={t} aria-label={t} className="grid content-start gap-1"><h2 className="mb-1 font-bold">{t}</h2>{links.map(([l, h]) => <a key={h} href={`#${h}`} className="flex w-fit items-center py-1 text-sm underline-offset-4 hover:underline pointer-coarse:min-h-11">{l}</a>)}</nav>)}
         </div>
-      </section>
-      <section className="relative overflow-hidden bg-[#0f324b] text-white">
-        <Fabric v={v} className="absolute inset-0 size-full text-white/15" />
-        <div className={`${wrap} relative flex flex-wrap items-center justify-between gap-6 py-12 md:py-16`}><h2 className="text-2xl font-bold tracking-tight md:text-3xl">زمین شما کجای نقشه است؟</h2><Button asChild size="lg" className="bg-white text-[#0f324b] hover:bg-white/90"><a href="#map">پیدا کردن زمین<ArrowLeft /></a></Button></div>
-      </section>
-      <footer className="border-t bg-muted/50"><p className={`${wrap} py-6 text-sm text-muted-foreground`}>زمینا، ارزیابی و کارشناسی زمین. {v.sample ? "داده‌ی زمین‌های این نسخه ساختگی است." : `نقشه‌ی این نسخه فقط ${v.name} را دارد.`}</p></footer>
-    </>
+      </footer>
+    </div>
   );
 }

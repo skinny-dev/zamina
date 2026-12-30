@@ -76,7 +76,7 @@ export function Plans({ v }: { v: Village }) {
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-[minmax(0,1fr)_26rem]">
       {plans.length === 0 ? <Empty className="border border-dashed"><EmptyHeader><EmptyMedia variant="icon"><Layers /></EmptyMedia><EmptyTitle>هنوز طرحی اضافه نشده</EmptyTitle><EmptyDescription>استاندارد، ماهواره، طرح هادی و ارزش همیشه روی نقشه هستند.</EmptyDescription></EmptyHeader></Empty> : (
-        <ItemGroup className="overflow-hidden rounded-xl border bg-card *:not-last:border-b-border">{plans.map((x) => (
+        <ItemGroup className="overflow-hidden rounded-lg border bg-card *:not-last:border-b-border">{plans.map((x) => (
           <Item key={x.id} className="rounded-none">
             <ItemContent className="min-w-0"><ItemTitle>{x.name}</ItemTitle></ItemContent>
             <ItemActions><AlertDialog>

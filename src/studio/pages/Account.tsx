@@ -31,7 +31,7 @@ export function Shell({ at, children }: { at: string; children: React.ReactNode 
   const verified = !!store.me;
   const phone = store.me?.phone ?? "";
   useEffect(() => { row.current?.querySelector("[aria-current]")?.scrollIntoView({ block: "nearest", inline: "center" }); }, [at, verified]);
-  if (!verified) return <Page title="زمینای من" text="پرونده‌ها، زمین‌ها، گزارش‌ها و پرداخت‌هایتان با شماره‌ی موبایل نگه داشته می‌شود."><Login /></Page>;
+  if (!verified) return <Page icon={UserRound} title="زمینای من" text="پرونده‌ها، زمین‌ها، گزارش‌ها و پرداخت‌هایتان با شماره‌ی موبایل نگه داشته می‌شود."><Login /></Page>;
   const leave = async () => { if (await logout()) { location.hash = "home"; toast("از حساب خارج شدید"); } };
   return (
     <div className="mx-auto grid w-full max-w-7xl gap-6 px-4 py-6 md:px-6 lg:grid-cols-[13rem_minmax(0,1fr)] lg:gap-10 lg:py-10">
@@ -39,7 +39,7 @@ export function Shell({ at, children }: { at: string; children: React.ReactNode 
         <div className="mb-4 hidden px-3 lg:grid"><span className="truncate font-semibold">{accountOf(store).name || "زمینای من"}</span><span className="text-sm text-muted-foreground"><bdi>{fa(phone)}</bdi></span></div>
         <nav ref={row} aria-label="بخش‌های حساب" className="-mx-4 flex gap-1 overflow-x-auto px-4 [scrollbar-width:none] md:-mx-6 md:px-6 lg:mx-0 lg:grid lg:px-0">
           {SECTIONS.map(([id, href, label, Icon]) => (
-            <Button key={href} asChild size="sm" variant="ghost" className={cn("shrink-0 text-muted-foreground lg:h-9 lg:justify-start", at === id && "bg-accent text-foreground")}>
+            <Button key={href} asChild size="sm" variant="ghost" className={cn("shrink-0 text-muted-foreground lg:h-9 lg:justify-start", at === id && "bg-primary text-primary-foreground hover:bg-primary/90 hover:text-primary-foreground")}>
               <a href={`#${href}`} aria-current={at === id ? "page" : undefined}><Icon />{label}{id === "messages" && <Count n={news} />}{id === "reports" && <NewDot id="pro" />}</a>
             </Button>
           ))}
@@ -62,10 +62,10 @@ export function AccountPage({ v, at, invoice }: { v: Village; at: string; invoic
 }
 
 const None = ({ icon: Icon, title, text, children }: { icon: LucideIcon; title: string; text: string; children?: React.ReactNode }) => (
-  <Empty className="border border-dashed"><EmptyHeader><EmptyMedia variant="icon"><Icon /></EmptyMedia><EmptyTitle>{title}</EmptyTitle><EmptyDescription>{text}</EmptyDescription></EmptyHeader>{children && <EmptyContent>{children}</EmptyContent>}</Empty>
+  <Empty className="border border-dashed bg-card"><EmptyHeader><EmptyMedia variant="icon"><Icon /></EmptyMedia><EmptyTitle>{title}</EmptyTitle><EmptyDescription>{text}</EmptyDescription></EmptyHeader>{children && <EmptyContent>{children}</EmptyContent>}</Empty>
 );
 const Sample = ({ c }: { c: Case }) => (c.sample ? <Badge variant="outline">نمونه</Badge> : null);
-const List = ({ children }: { children: React.ReactNode }) => <ItemGroup className="overflow-hidden rounded-xl border bg-card *:not-last:border-b-border">{children}</ItemGroup>;
+const List = ({ children }: { children: React.ReactNode }) => <ItemGroup className="overflow-hidden rounded-lg border bg-card *:not-last:border-b-border">{children}</ItemGroup>;
 
 /** One line about a case: the land's picture, what it is, and where it leads. */
 const Line = ({ v, c, href, title, text, end }: { v: Village; c: Case; href: string; title: React.ReactNode; text: React.ReactNode; end?: React.ReactNode }) => (
@@ -85,7 +85,7 @@ function Summary({ v }: { v: Village }) {
   const running = cases.filter((c) => !["customer", null].includes(STATUS[c.status].turn));
   const messages = messagesOf(store).slice(0, 4);
   return (
-    <Page title={name ? `سلام ${name}` : "زمینای من"} text={waiting.length ? `${num(waiting.length)} پرونده منتظر شماست.` : "کاری منتظر شما نیست."} action={!name && <Button asChild size="sm" variant="outline"><a href="#account-profile">نوشتن نام</a></Button>}>
+    <Page icon={LayoutList} title={name ? `سلام ${name}` : "زمینای من"} text={waiting.length ? `${num(waiting.length)} پرونده منتظر شماست.` : "کاری منتظر شما نیست."} action={!name && <Button asChild size="sm" variant="outline"><a href="#account-profile">نوشتن نام</a></Button>}>
       {waiting.length > 0 && <section className="grid gap-3"><h2 className="font-semibold">نوبت شماست</h2>
         <List>{waiting.map((c) => <Line key={c.id} v={v} c={c} href={`#case-${c.id}`} title={STATUS[c.status].label} text={`${serviceOf(c.service).name}، ${nameOf(v, c)}`} />)}</List></section>}
       <div className="grid items-start gap-6 xl:grid-cols-2">
@@ -108,10 +108,10 @@ function Lands({ v }: { v: Village }) {
   const rows = useMemo(() => {
     const refs: LandRef[] = [...saved];
     for (const c of cases) if (!refs.some((r) => sameLand(r, c.land))) refs.push(c.land);
-    return refs.flatMap((ref) => { const land = resolveLand(v, ref); return land ? [{ ref, land, flags: analyse(v, land).checks.filter((x) => x.tone !== "ok").length }] : []; });
+    return refs.flatMap((ref) => { const land = resolveLand(v, ref); return land ? [{ ref, land, flags: analyse(v, land).checks.filter((x) => x.tone === "look" || x.tone === "stop").length }] : []; });
   }, [v, saved, store.cases, store.me!.phone]);
   return (
-    <Page title="زمین‌ها" text="زمین‌هایی که ذخیره کرده‌اید یا برایشان پرونده دارید." action={<Button asChild size="sm" variant="outline"><a href="#map"><MapPin />پیدا کردن زمین</a></Button>}>
+    <Page icon={MapPin} title="زمین‌ها" text="زمین‌هایی که ذخیره کرده‌اید یا برایشان پرونده دارید." action={<Button asChild size="sm" variant="outline"><a href="#map"><MapPin />پیدا کردن زمین</a></Button>}>
       {!rows.length && <None icon={Bookmark} title="هنوز زمینی ندارید" text="زمینی را روی نقشه باز کنید و نشان ذخیره را بزنید."><Button asChild><a href="#map">رفتن به نقشه</a></Button></None>}
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">{rows.map(({ ref, land, flags }) => {
         const own = cases.filter((c) => sameLand(c.land, ref));
@@ -122,7 +122,7 @@ function Lands({ v }: { v: Village }) {
             <CardHeader className="px-4"><CardTitle>{landTitle(land)}</CardTitle><p className="text-sm text-muted-foreground">{num(land.area)} متر مربع{land.nb && `، ${land.nb}`}</p>
               <CardAction><Button size="icon" variant="ghost" aria-pressed={kept} aria-label={kept ? `حذف ${landTitle(land)} از ذخیره‌ها` : `ذخیره‌ی ${landTitle(land)}`} onClick={() => toggleSaved(ref)}><Bookmark className={cn(kept && "fill-current")} /></Button></CardAction></CardHeader>
             <CardContent className="grid gap-2 px-4 text-sm">
-              <p>{flags ? `${num(flags)} مورد برای پیگیری در بررسی اولیه` : "بررسی اولیه بدون هشدار"}</p>
+              <p>{!land.known ? "از این زمین داده نداریم" : flags ? `${num(flags)} مورد برای پیگیری در بررسی اولیه` : "بررسی اولیه بدون هشدار"}</p>
               {own.map((c) => <a key={c.id} href={`#case-${c.id}`} className="flex flex-wrap items-center gap-2 text-muted-foreground underline-offset-4 hover:underline">پرونده‌ی {fa(c.id)}<StatusBadge s={c.status} /><Sample c={c} /></a>)}
             </CardContent>
             <CardFooter className="mt-auto gap-2 px-4">
@@ -139,7 +139,7 @@ function Lands({ v }: { v: Village }) {
 function Reports({ v }: { v: Village }) {
   const cases = myCases(useStore()).filter(reportOf);
   return (
-    <Page title="گزارش‌ها" text="گزارش نهایی کد رهگیری دارد و هر کسی می‌تواند اصالتش را استعلام کند.">
+    <Page icon={FileText} title="گزارش‌ها" text="گزارش نهایی کد رهگیری دارد و هر کسی می‌تواند اصالتش را استعلام کند.">
       {cases.length ? <List>{cases.map((c) => {
         const final = reportOf(c) === "final";
         return <Line key={c.id} v={v} c={c} href={`#report-${c.id}`} title={c.pro && final ? "گزارش پرو" : final ? "گزارش کارشناسی" : "گزارش رایگان"} end={final && c.pro?.verdict && <Badge variant="secondary" className="max-sm:hidden">{VERDICT[c.pro.verdict]}</Badge>} text={<>{caseText(v, c)}{final && <>، کد <bdi>{c.track}</bdi></>}</>} />;
@@ -154,7 +154,7 @@ function Payments({ v }: { v: Village }) {
   const due = cases.filter((c) => c.status === "pay");
   const paid = cases.filter(paidAt).sort((a, b) => paidAt(b)! - paidAt(a)!);
   return (
-    <Page title="پرداخت‌ها و فاکتورها" text={store.local ? "درگاه نمایشی است و پولی جابه‌جا نمی‌شود." : undefined}>
+    <Page icon={CreditCard} title="پرداخت‌ها و فاکتورها" text={store.local ? "درگاه نمایشی است و پولی جابه‌جا نمی‌شود." : undefined}>
       {due.length > 0 && <section className="grid gap-3"><h2 className="font-semibold">در انتظار پرداخت</h2><List>{due.map((c) => <Line key={c.id} v={v} c={c} href={`#case-${c.id}`} title={toman(c.price!)} text={`${serviceOf(c.service).name}، ${caseText(v, c)}`} end={<Badge>پرداخت</Badge>} />)}</List></section>}
       {paid.length > 0 && <section className="grid gap-3"><h2 className="font-semibold">پرداخت‌شده</h2><List>{paid.map((c) => <Line key={c.id} v={v} c={c} href={`#invoice-${c.id}`} title={toman(c.price!)} text={`${serviceOf(c.service).name}، پرونده‌ی ${fa(c.id)}، ${date(paidAt(c)!)}`} />)}</List></section>}
       {!due.length && !paid.length && <None icon={CreditCard} title="پرداختی ندارید" text="بعد از تأیید قیمت هر پرونده، پرداخت و فاکتورش این‌جا می‌آید." />}
@@ -168,7 +168,7 @@ function Invoice({ v, id }: { v: Village; id: string }) {
   const at = c && paidAt(c);
   if (!c || !at) return <Page title="این فاکتور پیدا نشد"><Button asChild className="w-fit"><a href="#account-payments">همه‌ی پرداخت‌ها</a></Button></Page>;
   return (
-    <Page title={`فاکتور پرونده‌ی ${fa(c.id)}`} text={`${date(at)}${c.sample ? "، نمونه" : ""}`} action={<Button asChild size="sm" variant="outline"><a href="#account-payments">همه‌ی پرداخت‌ها</a></Button>}>
+    <Page icon={CreditCard} title={`فاکتور پرونده‌ی ${fa(c.id)}`} text={`${date(at)}${c.sample ? "، نمونه" : ""}`} action={<Button asChild size="sm" variant="outline"><a href="#account-payments">همه‌ی پرداخت‌ها</a></Button>}>
       <Card className="max-w-xl">
         <CardHeader><img src="/logo-light.svg" alt="زمینا" className="h-7 dark:hidden" /><img src="/logo-dark.svg" alt="زمینا" className="hidden h-7 dark:block" /><CardAction><Badge variant="secondary">پرداخت‌شده</Badge></CardAction></CardHeader>
         <CardContent className="grid gap-5">
@@ -190,7 +190,7 @@ function Documents({ v }: { v: Village }) {
     ],
   })).filter((g) => g.docs.length || g.c.status === "docs");
   return (
-    <Page title="مدارک" text="مدارک هر پرونده و آن‌چه زمینا تهیه می‌کند.">
+    <Page icon={Files} title="مدارک" text="مدارک هر پرونده و آن‌چه زمینا تهیه می‌کند.">
       {!groups.length && <None icon={Files} title="هنوز مدرکی ندارید" text="مدارکی که موقع ثبت درخواست می‌دهید این‌جا جمع می‌شود." />}
       {groups.map(({ c, docs }) => (
         <section key={c.id} className="grid gap-3">
@@ -215,7 +215,7 @@ function Messages({ v }: { v: Village }) {
   useEffect(() => { if (newest > accountOf(store).seen) void setAccount({ seen: Date.now() }); }, [newest]);
   const messages = messagesOf(store);
   return (
-    <Page title="پیام‌ها" text="خبر قیمت، پرداخت، مدارک و گزارش پرونده‌ها.">
+    <Page icon={MessageSquare} title="پیام‌ها" text="خبر قیمت، پرداخت، مدارک و گزارش پرونده‌ها.">
       {messages.length ? <List>{messages.map((m) => (
         <Line key={m.case.id + m.at} v={v} c={m.case} href={`#case-${m.case.id}`} title={<span className={cn(m.at > seen ? "font-bold" : "font-normal")}>{m.text}</span>} text={`${serviceOf(m.case.service).name}، پرونده‌ی ${fa(m.case.id)}، ${date(m.at)}`} end={m.at > seen && <i className="size-2 rounded-full bg-primary" role="img" aria-label="خوانده‌نشده" title="خوانده‌نشده" />} />
       ))}</List> : <None icon={MessageSquare} title="پیامی ندارید" text="با ثبت درخواست، خبر هر مرحله این‌جا می‌آید." />}
@@ -236,7 +236,7 @@ function Profile() {
     setError(""); if (await setAccount(next)) toast.success("پروفایل ذخیره شد");
   };
   return (
-    <Page title="پروفایل" text="نام شما روی فاکتور می‌آید. اطلاعات با شماره‌ی موبایلتان ذخیره می‌شود و روی هر دستگاهی هست.">
+    <Page icon={UserRound} title="پروفایل" text="نام شما روی فاکتور می‌آید. اطلاعات با شماره‌ی موبایلتان ذخیره می‌شود و روی هر دستگاهی هست.">
       <Card className="max-w-xl"><CardContent>
         <form onSubmit={save} noValidate><FieldGroup>
           <Field><FieldLabel htmlFor="me-phone">موبایل</FieldLabel><Input id="me-phone" dir="ltr" readOnly value={fa(store.me!.phone)} className="bg-muted" /><FieldDescription>برای تغییر شماره، خارج شوید و با شماره‌ی تازه وارد شوید.</FieldDescription></Field>

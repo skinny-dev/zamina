@@ -26,4 +26,4 @@ export function readLand(v: Village, ref: LandRef): Land | null {
 }
 
 /** Whether the map layers cover the land, so that the first check means something. */
-export const enough = (land: Land) => !land.drawn || land.within.length > 0;
+export const enough = (land: Land) => land.known && (!land.drawn || land.within.length > 0);

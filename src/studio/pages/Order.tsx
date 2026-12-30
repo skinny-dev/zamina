@@ -1,22 +1,21 @@
 import { useMemo, useState } from "react";
-import { FileCheck2, LoaderCircle, Map as MapIcon, MapPin, PenTool, Upload } from "lucide-react";
+import { ClipboardCheck, FileCheck2, Files, LayoutList, LoaderCircle, Map as MapIcon, MapPin, PenTool, Upload, UserRound } from "lucide-react";
 import { fa, landTitle, num, resolveLand, type Hit, type Village } from "@/studio/land";
 import { ACCEPT, SERVICES, serviceOf } from "@/studio/flow";
 import { CLIENTS } from "@/studio/pro";
 import { send, setDoc, setDraft, upload, useStore } from "@/studio/store";
+import { cn } from "@/studio/lib/utils";
 import { NewDot, Page, Plot, Rows, SearchBox } from "@/studio/components/land";
 import { Login } from "@/studio/components/login";
-import { Steps } from "@/studio/components/steps";
-import { Button } from "@/studio/components/ui/button";
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/studio/components/ui/card";
+import { Rail, type Stop } from "@/studio/components/rail";
+import { Button, NextButton } from "@/studio/components/ui/button";
+import { Card, CardContent } from "@/studio/components/ui/card";
 import { Checkbox } from "@/studio/components/ui/checkbox";
 import { Field, FieldContent, FieldDescription, FieldLabel, FieldLegend, FieldSet, FieldTitle } from "@/studio/components/ui/field";
 import { Item, ItemActions, ItemContent, ItemDescription, ItemGroup, ItemMedia, ItemTitle } from "@/studio/components/ui/item";
 import { RadioGroup, RadioGroupItem } from "@/studio/components/ui/radio-group";
 import { ToggleGroup, ToggleGroupItem } from "@/studio/components/ui/toggle-group";
 import { Textarea } from "@/studio/components/ui/textarea";
-
-const STAGES = ["ورود", "خدمت", "زمین", "مدارک", "بازبینی"];
 
 export function Order({ v }: { v: Village }) {
   const { draft: d, me } = useStore();
@@ -36,18 +35,23 @@ export function Order({ v }: { v: Village }) {
     setBusy(false);
     if (c) location.hash = `case-${c.id}`;
   };
-  const foot = (next: React.ReactNode, back?: number) => <CardFooter className="justify-between border-t">{back ? <Button variant="ghost" onClick={() => go(back)}>برگشت</Button> : <span />}{next}</CardFooter>;
+  const foot = (next: React.ReactNode, back?: number) => <div className="mt-6 flex items-center justify-between gap-2">{back ? <Button variant="ghost" onClick={() => go(back)}>برگشت</Button> : <span />}{next}</div>;
+  const stops: Stop[] = [
+    { icon: UserRound, title: "ورود", text: me ? <bdi>{fa(me.phone)}</bdi> : "با شماره‌ی موبایل و یک کد." },
+    { icon: LayoutList, title: stage > 1 ? service.name : "خدمت را انتخاب کنید", text: stage > 1 ? service.sla : "بعد از ثبت هم می‌توانید برای همین زمین خدمت دیگری بگیرید.", onOpen: () => go(1) },
+    { icon: MapPin, title: stage > 2 && land ? landTitle(land) : "زمین را مشخص کنید", text: stage > 2 && land ? `${num(land.area)} متر مربع` : "جستجو کنید یا از نقشه انتخاب کنید. انتخابتان به همین‌جا برمی‌گردد.", onOpen: () => go(2) },
+    { icon: Files, title: `مدارک ${service.name}`, text: stage > 3 ? `${docsBy("yes")} مورد از شما، ${docsBy("zamina")} مورد به عهده‌ی زمینا` : "هر مدرکی را ندارید، تهیه‌اش را به زمینا بسپارید.", onOpen: () => go(3) },
+    { icon: ClipboardCheck, title: "بازبینی درخواست", text: service.free ? "بررسی رایگان بلافاصله آماده می‌شود." : "پس از غربالگری، زمینا قیمت را اعلام می‌کند." },
+  ];
 
   return (
-    <Page title="ثبت زمین" text="ثبت درخواست رایگان است و تا قیمت را تأیید نکنید پرداختی ندارد.">
-      <Steps names={STAGES} now={stage} />
-      {stage === 0 ? <Login /> : (
-        <div className="grid items-start gap-6 lg:grid-cols-[1fr_20rem]">
-          <Card>
+    <Page icon={MapPin} title={<span className="flex items-center gap-1.5">ثبت زمین<NewDot id="order" /></span>} text="ثبت درخواست رایگان است و تا قیمت را تأیید نکنید پرداختی ندارد.">
+      <div className={cn("grid items-start gap-6 lg:gap-12", me && "lg:grid-cols-[minmax(0,1fr)_20rem]")}>
+        <Rail stops={stops} now={stage}>
+          {stage === 0 && <div className="*:mx-0"><Login /></div>}
             {stage === 1 && (
               <>
-                <CardHeader><CardTitle>خدمت را انتخاب کنید</CardTitle><CardDescription>بعد از ثبت هم می‌توانید برای همین زمین خدمت دیگری بگیرید.</CardDescription></CardHeader>
-                <CardContent>
+                <div>
                   <RadioGroup value={d.service} onValueChange={(x) => setDraft({ service: x })} className="gap-6">
                     {[...new Set(SERVICES.map((s) => s.group))].map((g) => (
                       <FieldSet key={g} className="gap-2">
@@ -68,50 +72,46 @@ export function Order({ v }: { v: Village }) {
                       ))}</div>
                     </FieldSet>
                   )}
-                </CardContent>
-                {foot(<Button onClick={() => go(2)}>ادامه</Button>)}
+                </div>
+                {foot(<NextButton onClick={() => go(2)}>ادامه</NextButton>)}
               </>
             )}
             {stage === 2 && (
               <>
-                <CardHeader><CardTitle>زمین را مشخص کنید</CardTitle><CardDescription>جستجو کنید یا از نقشه انتخاب کنید. انتخابتان به همین‌جا برمی‌گردد.</CardDescription></CardHeader>
-                <CardContent className="grid gap-4">
+                <div className="grid gap-4">
                   <SearchBox v={v} id="order-search" hint="شماره‌ی قطعه یا مختصات" onPick={(h: Hit) => { if (h.code) setDraft({ land: { code: h.code } }); else location.hash = `map-${Math.round(h.x)}x${Math.round(h.y)}`; }} />
                   <div className="flex flex-wrap gap-2"><Button asChild variant="outline"><a href="#map"><MapIcon />انتخاب از نقشه</a></Button><Button asChild variant="outline"><a href="#map-draw"><PenTool />رسم محدوده<NewDot id="draw" /></a></Button></div>
-                  {land && <Item variant="muted"><ItemMedia variant="icon"><MapPin /></ItemMedia><ItemContent><ItemTitle>{landTitle(land)}</ItemTitle><ItemDescription>{num(land.area)} متر مربع{land.nb && `، ${land.nb}`}</ItemDescription></ItemContent></Item>}
-                </CardContent>
-                {foot(<Button disabled={!land} onClick={() => go(3)}>ادامه</Button>, 1)}
+                  {land && <Item variant="outline"><ItemMedia variant="icon"><MapPin /></ItemMedia><ItemContent><ItemTitle>{landTitle(land)}</ItemTitle><ItemDescription>{num(land.area)} متر مربع{land.nb && `، ${land.nb}`}</ItemDescription></ItemContent></Item>}
+                </div>
+                {foot(<NextButton disabled={!land} onClick={() => go(3)}>ادامه</NextButton>, 1)}
               </>
             )}
             {stage === 3 && (
               <>
-                <CardHeader><CardTitle>مدارک {service.name}</CardTitle><CardDescription>هر مدرکی را ندارید، تهیه‌اش را به زمینا بسپارید. هر فایل تا ۲۰ مگابایت؛ فقط شما و کارشناسان پرونده آن را می‌بینید.</CardDescription></CardHeader>
-                <CardContent className="grid gap-6">
+                <div className="grid gap-6"><p className="text-sm leading-6 text-muted-foreground">هر فایل تا ۲۰ مگابایت؛ فقط شما و کارشناسان پرونده آن را می‌بینید.</p>
                   {isProService && <Field><FieldTitle>نقش شما در معامله<NewDot id="pro" /></FieldTitle><ToggleGroup type="single" variant="outline" value={d.role} onValueChange={(role) => role && setDraft({ role })} aria-label="نقش شما در معامله">{CLIENTS.map((x) => <ToggleGroupItem key={x} value={x} className="px-4">{x}</ToggleGroupItem>)}</ToggleGroup></Field>}
                   <Docs title="الزامی" names={service.must} />
                   <Docs title="اختیاری" names={service.may} />
                   <Field><FieldLabel htmlFor="note">توضیح برای کارشناس</FieldLabel><Textarea id="note" rows={3} value={d.note} onChange={(e) => setDraft({ note: e.target.value })} /></Field>
-                </CardContent>
-                {foot(<div className="flex items-center gap-3">{missing.length > 0 && <span role="status" className="text-sm text-muted-foreground">{num(missing.length)} مدرک مانده</span>}<Button disabled={missing.length > 0} onClick={() => go(4)}>ادامه</Button></div>, 2)}
+                </div>
+                {foot(<div className="flex items-center gap-3">{missing.length > 0 && <span role="status" className="text-sm text-muted-foreground">{num(missing.length)} مدرک مانده</span>}<NextButton disabled={missing.length > 0} onClick={() => go(4)}>ادامه</NextButton></div>, 2)}
               </>
             )}
             {stage === 4 && (
               <>
-                <CardHeader><CardTitle>بازبینی درخواست</CardTitle><CardDescription>{service.free ? "بررسی رایگان بلافاصله آماده می‌شود." : "پس از غربالگری، زمینا قیمت را اعلام می‌کند."}</CardDescription></CardHeader>
-                <CardContent><Rows rows={[
+                <div className="rounded-lg border bg-card p-5"><Rows rows={[
                   ["خدمت", service.name], ...(service.parts ? [["کمک‌ها", parts?.join("، ") || "انتخاب نشده"] as [string, string]] : []), ["زمان انجام", service.sla], ["زمین", land ? landTitle(land) : "انتخاب نشده"],
                   ["موبایل", <bdi>{fa(me!.phone)}</bdi>], ["مدارک شما", `${docsBy("yes")} مورد`], ["به عهده‌ی زمینا", `${docsBy("zamina")} مورد`],
-                ]} /></CardContent>
-                {foot(<Button disabled={!land || busy || missing.length > 0} onClick={submit}>{busy && <LoaderCircle className="animate-spin" />}ثبت درخواست</Button>, 3)}
+                ]} /></div>
+                {foot(<NextButton disabled={!land || busy || missing.length > 0} onClick={submit}>{busy && <LoaderCircle className="animate-spin" />}ثبت درخواست</NextButton>, 3)}
               </>
             )}
-          </Card>
-          <Card className="gap-4 overflow-hidden pt-0 max-lg:order-first max-lg:hidden">
+          </Rail>
+          {me && <Card className="gap-4 overflow-hidden pt-0 lg:sticky lg:top-20 max-lg:order-first max-lg:hidden">
             {land ? <Plot v={v} land={land} wide={1.3} className="rounded-none" /> : <div className="grid aspect-[1.3] place-items-center bg-muted text-sm text-muted-foreground">هنوز زمینی انتخاب نشده</div>}
             <CardContent><Rows rows={[["زمین", land ? landTitle(land) : "انتخاب نشده"], ["مساحت", land ? `${num(land.area)} متر مربع` : "—"], ["خدمت", service.name], ["زمان", service.sla]]} /></CardContent>
-          </Card>
-        </div>
-      )}
+          </Card>}
+      </div>
     </Page>
   );
 }
@@ -129,7 +129,7 @@ function Docs({ title, names }: { title: string; names: string[] }) {
   return (
     <section className="grid gap-2">
       <h3 className="flex items-center gap-1.5 text-sm font-medium text-muted-foreground">{title}<NewDot id="files" /></h3>
-      <ItemGroup className="rounded-md border *:not-last:border-b-border">
+      <ItemGroup className="rounded-md border bg-card *:not-last:border-b-border">
         {names.map((name) => {
           const x = draft.docs[name];
           const wait = sending.includes(name);

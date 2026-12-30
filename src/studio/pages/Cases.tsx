@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { ArrowLeft, Download, FileText, MessageSquare, LoaderCircle, PauseCircle, ReceiptText, Upload } from "lucide-react";
+import { ArrowLeft, Download, FileText, FolderOpen, MessageSquare, LoaderCircle, PauseCircle, ReceiptText, Upload } from "lucide-react";
 import { fa, landTitle, num, resolveLand, type Village } from "@/studio/land";
 import { ACCEPT, paidAt, serviceOf, STATUS, type Case, type DocState, type Status } from "@/studio/flow";
 import { act, myCases, setDraft, upload, useStore } from "@/studio/store";
@@ -35,7 +35,7 @@ export function Cases({ v }: { v: Village }) {
   const [filter, setFilter] = useState("همه");
   const cases = all.filter(FILTERS.find(([n]) => n === filter)![1]);
   return (
-    <Page title="پرونده‌ها" text="پرونده‌هایی که رنگ پررنگ دارند منتظر شما هستند.">
+    <Page icon={FolderOpen} title="پرونده‌ها" text="پرونده‌هایی که رنگ پررنگ دارند منتظر شما هستند.">
       <ToggleGroup type="single" variant="outline" value={filter} onValueChange={(x) => x && setFilter(x)} aria-label="فیلتر پرونده‌ها" className="max-sm:w-full">
         {FILTERS.map(([n, f]) => <ToggleGroupItem key={n} value={n} className="px-3 max-sm:flex-1">{n} ({num(all.filter(f).length)})</ToggleGroupItem>)}
       </ToggleGroup>
@@ -79,14 +79,14 @@ export function CasePage({ v, id }: { v: Village; id: string }) {
   const s = serviceOf(c.service);
   const st = STATUS[c.status];
   const line = LINE.filter(([n]) => n !== "مراحل اداری" || s.offices.length);
-  const ready = redo && (!redo.drawn || redo.within.length > 0);
+  const ready = redo?.known && (!redo.drawn || redo.within.length > 0);
   const yours = st.turn === "customer" && c.mine;
   const run = async (a: CaseAction, said?: string) => { setBusy(true); const ok = await act(c.id, a, said); setBusy(false); return ok; };
   const sendDoc = async (f: File) => { setBusy(true); const saved = await upload(f); if (saved) await act(c.id, { type: "sendDocs", id: saved.id }, "مدرک رسید"); setBusy(false); };
   const home = c.mine ? "#cases" : "#desk";
 
   return (
-    <Page title={s.name} text={`${landTitle(land)}، پرونده‌ی ${fa(c.id)}${c.sample ? "، نمونه" : ""}`} action={<Button asChild variant="outline" size="sm"><a href={home}>{c.mine ? "همه‌ی پرونده‌ها" : "میز کار"}</a></Button>}>
+    <Page icon={FileText} title={s.name} text={`${landTitle(land)}، پرونده‌ی ${fa(c.id)}${c.sample ? "، نمونه" : ""}`} action={<Button asChild variant="outline" size="sm"><a href={home}>{c.mine ? "همه‌ی پرونده‌ها" : "میز کار"}</a></Button>}>
       <Steps names={line.map(([n]) => n)} now={line.findIndex(([, l]) => l.includes(c.status))} done={c.status === "done"} />
       <div className="grid items-start gap-6 xl:grid-cols-[1fr_18rem]">
         <div className="grid gap-6">
@@ -103,12 +103,12 @@ export function CasePage({ v, id }: { v: Village; id: string }) {
             <CardFooter className="flex-wrap gap-2 empty:hidden">
               {c.mine && c.status === "insufficient" && (ready ? <Button disabled={busy} onClick={async () => { if (await run({ type: "relocate", land: draft.land! })) setDraft({ land: null }); }}>ثبت {landTitle(redo)} برای این پرونده</Button> : <Button asChild><a href="#map">انتخاب دوباره‌ی زمین</a></Button>)}
               {c.status === "free" && <>{c.mine && <Button disabled={busy} onClick={() => run({ type: "order" }, "درخواست گزارش کارشناسی ثبت شد")}>درخواست گزارش کارشناسی</Button>}<Button asChild variant="outline"><a href={`#report-${c.id}`}><FileText />گزارش رایگان</a></Button></>}
-              {c.mine && c.status === "quoted" && <><Button disabled={busy} onClick={() => run({ type: "accept" })}>تأیید قیمت</Button>
+              {c.mine && c.status === "quoted" && <><Button variant="cta" disabled={busy} onClick={() => run({ type: "accept" })}>تأیید قیمت</Button>
                 <AlertDialog><AlertDialogTrigger asChild><Button variant="outline">انصراف</Button></AlertDialogTrigger><AlertDialogContent>
                   <AlertDialogHeader><AlertDialogTitle>از این سفارش انصراف می‌دهید؟</AlertDialogTitle><AlertDialogDescription>پرونده بسته می‌شود و کارشناس زمینا برای پرسیدن دلیل تماس می‌گیرد.</AlertDialogDescription></AlertDialogHeader>
                   <AlertDialogFooter><AlertDialogCancel>برگشت</AlertDialogCancel><AlertDialogAction onClick={() => run({ type: "cancel" })}>بله، انصراف</AlertDialogAction></AlertDialogFooter>
                 </AlertDialogContent></AlertDialog></>}
-              {c.mine && store.local && c.status === "pay" && <><Button disabled={busy} onClick={() => run({ type: "pay", ok: true }, "پرداخت شد و پرونده تشکیل شد")}>پرداخت موفق</Button><Button variant="outline" disabled={busy} onClick={() => run({ type: "pay", ok: false })}>پرداخت ناموفق</Button></>}
+              {c.mine && store.local && c.status === "pay" && <><Button variant="cta" disabled={busy} onClick={() => run({ type: "pay", ok: true }, "پرداخت شد و پرونده تشکیل شد")}>پرداخت موفق</Button><Button variant="outline" disabled={busy} onClick={() => run({ type: "pay", ok: false })}>پرداخت ناموفق</Button></>}
               {c.mine && c.status === "docs" && <Button asChild className="relative focus-within:ring-3 focus-within:ring-ring/50"><label>{busy ? <LoaderCircle className="animate-spin" /> : <Upload />}{busy ? "در حال فرستادن" : "بارگذاری مدرک"}<input type="file" accept={ACCEPT} disabled={busy} aria-label={`بارگذاری ${c.ask}`} className="absolute inset-0 w-full cursor-pointer opacity-0" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) void sendDoc(f); }} /></label></Button>}
               {c.status === "done" && <Button asChild><a href={`#report-${c.id}`}><FileText />دیدن گزارش نهایی</a></Button>}
               {c.mine && paidAt(c) && <Button asChild variant="outline"><a href={`#invoice-${c.id}`}><ReceiptText />فاکتور</a></Button>}

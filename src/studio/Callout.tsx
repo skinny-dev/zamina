@@ -12,7 +12,7 @@ export function Callout({ view, tip }: { view: View; tip: Tip }) {
   const [x, y] = view.to(tip.x, tip.y);
   return (
     <div dir="rtl" data-callout className="absolute z-400 flex -translate-x-1/2 -translate-y-full flex-col items-center max-md:hidden" style={{ left: x, top: y, visibility: busy ? "hidden" : undefined }}>
-      <div className="w-60 rounded-lg border bg-background p-3 shadow-md">{tip.body}</div>
+      <div className="w-60 rounded-md border bg-background p-4 shadow-lift">{tip.body}</div>
       <span className="h-5 w-0.5 bg-brand" /><span className="-mb-1 size-2.5 rounded-full bg-brand" />
     </div>
   );
